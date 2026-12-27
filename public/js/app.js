@@ -6,7 +6,7 @@
   var toastEl = document.getElementById('toast');
 
   var CATS = [
-    { route: 'enchantements', num: '01', title: 'Enchantements', img: 'img/categories/enchantements-v2.png', menuImg: 'img/categories/enchantements-v2.png', desc: 'Tous les enchantements, leurs niveaux, les objets concernés et où les obtenir.' },
+    { route: 'enchantements', num: '01', title: 'Enchantements', img: 'img/enchantements/livre-enchante-anime-v3.gif', menuImg: 'img/enchantements/livre-enchante-anime-v3.gif', desc: 'Tous les enchantements, leurs niveaux, les objets concernés et où les obtenir.' },
     { route: 'potions', num: '02', title: 'Potions', img: 'img/categories/potions.png', menuImg: 'img/categories/potions.png', desc: 'Effets, durées et ingrédients de chaque potion à préparer à l’alambic.' },
     { route: 'bestiaire', num: '03', title: 'Bestiaire', img: 'img/categories/bestiaire.png', menuImg: 'img/categories/bestiaire.png', desc: 'Monstres, animaux, villageois, créatures aquatiques, Nether et boss : vie, danger, butin et conseils.' },
     { route: 'armure', num: '04', title: 'Armure / Armes', img: 'img/categories/armure.png', menuImg: 'img/categories/armure.png', desc: 'Chaque pièce et chaque arme, matière par matière, avec son craft sur la table de craft.' },
@@ -34,6 +34,205 @@
     reviewRating: 0,
     chatTimer: null
   };
+
+
+  /* ---------- Langue FR / EN ----------
+     Français par défaut à la première arrivée ; le choix est conservé
+     dans le navigateur (biblio_lang). L'interface est traduite via le
+     dictionnaire i18n-ui.js, les contenus via i18n-en.js apparié par
+     identifiant aux données françaises : aucun HTML dupliqué, les images
+     ne sont pas rechargées au changement de langue (re-rendu du texte). */
+  var EN = window.BIBLIO_EN || {};
+  var UI_EN = window.BIBLIO_UI_EN || {};
+  var UI_PATTERNS = window.BIBLIO_UI_EN_PATTERNS || [];
+  var lang = lsGet('biblio_lang', null) === 'en' ? 'en' : 'fr';
+  var CONTENT_EN = null;
+  function pairText(map, fr, en) {
+    if (typeof fr === 'string' && fr && typeof en === 'string' && en && fr !== en) map[fr] = en;
+  }
+  function buildContentDict() {
+    if (CONTENT_EN) return CONTENT_EN;
+    var map = {};
+    function byId(list, enObj, fields) {
+      (list || []).forEach(function (item) {
+        var e = enObj && enObj[item.id];
+        if (!e) return;
+        fields.forEach(function (f) { pairText(map, val(item[f]), e[f]); });
+      });
+    }
+    byId(B.enchantements, EN.enchantements, ['name', 'items', 'effect', 'source', 'incompatible']);
+    (B.potions || []).forEach(function (p) {
+      var e = EN.potions && EN.potions[p.id];
+      if (!e) return;
+      ['name', 'effect', 'duration', 'brewNote'].forEach(function (f) { pairText(map, val(p[f]), e[f]); });
+      (p.brew || []).forEach(function (n, i) { pairText(map, n.label, (e.brewLabels || [])[i]); });
+      (p.mods || []).forEach(function (m) {
+        var em = e.mods && e.mods[m.type];
+        if (!em) return;
+        pairText(map, m.label, em.label);
+        if (typeof m.dur === 'string') pairText(map, m.dur, em.dur);
+        else if (m.dur && typeof m.dur === 'object') {
+          pairText(map, m.dur.bedrock, em.dur && em.dur.bedrock);
+          pairText(map, m.dur.java, em.dur && em.dur.java);
+        }
+      });
+    });
+    byId(B.bestiaire, EN.bestiaire, ['name', 'loot', 'tip', 'note']);
+    var A = B.armure || {}, EA = EN.armure || {};
+    (A.materials || []).forEach(function (m) { pairText(map, m.name, EA.materials && EA.materials[m.id]); });
+    byId(A.pieces, EA.pieces, ['name', 'note']);
+    byId(A.extras, EA.extras, ['name', 'note']);
+    Object.keys(A.ingredients || {}).forEach(function (id) {
+      pairText(map, (A.ingredients[id] || {}).name, EA.ingredients && EA.ingredients[id]);
+    });
+    pairText(map, val(A.smithingNote), EA.smithingNote);
+    var ES = EN.survie || {};
+    (B.survie || []).forEach(function (ch) {
+      pairText(map, ch.title, ES.chapters && ES.chapters[ch.id]);
+      byId(ch.steps, ES.steps, ['title', 'tip']);
+    });
+    byId(B.minerais, EN.minerais, ['name', 'y', 'tool', 'tip']);
+    var R = B.redstone || {}, ER = EN.redstone || {};
+    byId(R.components, ER.components, ['name', 'use']);
+    ['circuits', 'farms'].forEach(function (kind) {
+      (R[kind] || []).forEach(function (item) {
+        var e = ER[kind] && ER[kind][item.id];
+        if (!e) return;
+        ['name', 'level', 'type', 'yield', 'materials'].forEach(function (f) { pairText(map, val(item[f]), e[f]); });
+        (item.steps || []).forEach(function (st, i) { pairText(map, val(st), (e.steps || [])[i]); });
+      });
+    });
+    var U = B.update || {}, EU = EN.update || {};
+    pairText(map, val(U.date), EU.date);
+    pairText(map, val(U.summary), EU.summary);
+    (U.features || []).forEach(function (f, i) { pairText(map, val(f), (EU.features || [])[i]); });
+    CONTENT_EN = map;
+    return map;
+  }
+  function enText(coll, id) {
+    var e = EN[coll] && EN[coll][id];
+    if (!e) return '';
+    return Object.keys(e).map(function (k) { return val(e[k]); }).join(' ');
+  }
+  function translateString(s) {
+    if (lang !== 'en' || !s) return s;
+    var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+    var core = m[2];
+    if (!core) return s;
+    var out = UI_EN[core] || buildContentDict()[core];
+    if (!out) {
+      for (var i = 0; i < UI_PATTERNS.length; i++) {
+        if (UI_PATTERNS[i][0].test(core)) { out = core.replace(UI_PATTERNS[i][0], UI_PATTERNS[i][1]); break; }
+      }
+    }
+    if (!out) return s;
+    out = out.replace(/cœurs/g, 'hearts').replace(/cœur/g, 'heart')
+      .replace(/plus forte/g, 'stronger').replace(/Lenteur/g, 'Slowness');
+    return m[1] + out + m[3];
+  }
+  var i18nOriginals = [];
+  function remember(node, attr, value) {
+    for (var i = 0; i < i18nOriginals.length; i++) {
+      if (i18nOriginals[i].node === node && i18nOriginals[i].attr === attr) return;
+    }
+    i18nOriginals.push({ node: node, attr: attr, value: value });
+  }
+  function translateTree(root) {
+    if (lang !== 'en' || !root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (n) {
+        var p = n.parentElement;
+        if (!p || p.closest('script,style,textarea,[data-no-i18n]')) return NodeFilter.FILTER_REJECT;
+        return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var t = translateString(n.nodeValue);
+      if (t !== n.nodeValue) { remember(n, null, n.nodeValue); n.nodeValue = t; }
+    });
+    var els = root.querySelectorAll ? root.querySelectorAll('[placeholder],[title],[aria-label]') : [];
+    els.forEach(function (el) {
+      if (el.closest('[data-no-i18n]')) return;
+      ['placeholder', 'title', 'aria-label'].forEach(function (attr) {
+        var v = el.getAttribute(attr);
+        if (!v) return;
+        var t = translateString(v);
+        if (t !== v) { remember(el, attr, v); el.setAttribute(attr, t); }
+      });
+    });
+  }
+  function restoreFrench() {
+    i18nOriginals = i18nOriginals.filter(function (o) { return o.node.isConnected; });
+    i18nOriginals.forEach(function (o) {
+      if (o.attr) o.node.setAttribute(o.attr, o.value);
+      else o.node.nodeValue = o.value;
+    });
+    i18nOriginals = [];
+  }
+  var i18nObserver = null;
+  function startI18nObserver() {
+    if (i18nObserver || !window.MutationObserver) return;
+    i18nObserver = new MutationObserver(function (muts) {
+      if (lang !== 'en') return;
+      i18nObserver.disconnect();
+      muts.forEach(function (mu) {
+        mu.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1) translateTree(n);
+          else if (n.nodeType === 3 && n.parentElement && !n.parentElement.closest('script,style,textarea,[data-no-i18n]')) {
+            var t = translateString(n.nodeValue);
+            if (t !== n.nodeValue) { remember(n, null, n.nodeValue); n.nodeValue = t; }
+          }
+        });
+        if (mu.type === 'characterData' && mu.target.parentElement &&
+            !mu.target.parentElement.closest('script,style,textarea,[data-no-i18n]')) {
+          var t2 = translateString(mu.target.nodeValue);
+          if (t2 !== mu.target.nodeValue) mu.target.nodeValue = t2;
+        }
+      });
+      i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  function reflectLang() {
+    document.documentElement.lang = lang;
+    document.title = lang === 'en' ? 'La Bibliothèque — Minecraft Guide' : 'La Bibliothèque — Guide Minecraft';
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', lang === 'en'
+      ? 'La Bibliothèque: the Minecraft guide. Enchantments, potions, bestiary, armor and weapons, survival, ores by layer, redstone, farms and co-op space.'
+      : 'La Bibliothèque : le guide Minecraft en français. Enchantements, potions, bestiaire, armures et armes, survie, minerais par couche, redstone, farms et espace collaboratif.');
+    document.querySelectorAll('.lang-toggle button').forEach(function (b) {
+      var on = b.getAttribute('data-lang') === lang;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    ['conditions', 'confidentialite', 'sources'].forEach(function (page) {
+      document.querySelectorAll('a[href="' + page + '.html"],a[href="' + page + '-en.html"]').forEach(function (a) {
+        a.setAttribute('href', page + (lang === 'en' ? '-en' : '') + '.html');
+      });
+    });
+  }
+  function setLang(next) {
+    var target = next === 'en' ? 'en' : 'fr';
+    if (target === lang) return;
+    var sidebarOpen = document.getElementById('sidebar').classList.contains('open');
+    lang = target;
+    lsSet('biblio_lang', lang);
+    if (lang === 'fr') restoreFrench();
+    reflectLang();
+    buildMenu();
+    reflectUser();
+    updateSideProgress();
+    render();
+    if (lang === 'en') translateTree(document.body);
+    if (sidebarOpen) {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('scrim').hidden = false;
+      document.getElementById('menu-btn').setAttribute('aria-expanded', 'true');
+    }
+  }
+  function confirmT(msg) { return window.confirm(translateString(msg)); }
 
   /* ---------- Utilitaires ---------- */
   function esc(s) {
@@ -110,14 +309,14 @@
     if (!s) return '';
     var d = new Date(s);
     if (isNaN(d)) return '';
-    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
   }
   function fmtDateTime(s) {
     if (!s) return '';
     var d = new Date(s);
     if (isNaN(d)) return '';
-    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' +
-      d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' }) + (lang === 'en' ? ' at ' : ' à ') +
+      d.toLocaleTimeString(lang === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' });
   }
 
   /* ---------- Progression survie ---------- */
@@ -290,7 +489,7 @@
     var html = '<h1 class="hero-title"><span>Survivre</span><span>Construire</span><span class="green">Explorer</span></h1>';
     if (next) {
       html += '<p><a class="btn solid" href="#/survie" data-continue="' + esc(next.step.id) + '">Continuer &gt;</a></p>' +
-        '<p class="muted">Prochaine étape : <strong style="color:#fff">' + esc(next.step.title) + '</strong> — ' + esc(next.chapter.title) + '</p>';
+        '<p class="muted">Prochaine étape : <strong style="color:#fff">' + esc(next.step.title) + '</strong> — <span>' + esc(next.chapter.title) + '</span></p>';
     } else if (total) {
       html += '<p><a class="btn solid" href="#/survie">Revoir la survie &gt;</a></p>' +
         '<p class="muted">Parcours de survie terminé. Beau travail, mineur.</p>';
@@ -321,7 +520,7 @@
     function draw(q) {
       var nq = norm(q);
       var rows = list.filter(function (e) {
-        return !nq || norm(e.name + ' ' + val(e.items) + ' ' + val(e.effect)).indexOf(nq) >= 0;
+        return !nq || norm(e.name + ' ' + val(e.items) + ' ' + val(e.effect) + ' ' + enText('enchantements', e.id)).indexOf(nq) >= 0;
       });
       document.getElementById('list').innerHTML = rows.length ? rows.map(function (e) {
         return '<article class="row">' + imgTag(e.img, '', 72) + '<div class="row-body">' +
@@ -339,22 +538,57 @@
   }
 
   /* ---------- Potions ---------- */
+  var MOD_IMG = {
+    long: ['img/brassage/poudre-redstone.png', 'Poudre de redstone'],
+    strong: ['img/brassage/poudre-glowstone.png', 'Poudre de glowstone'],
+    splash: ['img/brassage/poudre-canon.png', 'Poudre à canon'],
+    lingering: ['img/brassage/souffle-dragon.png', 'Souffle de dragon']
+  };
+  function durOf(d) {
+    if (d && typeof d === 'object') return state.edition === 'java' ? d.java : d.bedrock;
+    return d;
+  }
+  function brewHtml(p) {
+    if (!p.brew || !p.brew.length) return '';
+    var steps = p.brew.map(function (node, i) {
+      var sep = i === 0 ? '' : '<span class="brew-sep" aria-hidden="true">' + (i % 2 === 1 ? '+' : '→') + '</span>';
+      var cls = 'brew-node' + (i === p.brew.length - 1 ? ' final' : '') + (i % 2 === 1 ? ' ing' : '');
+      return sep + '<span class="' + cls + '">' + imgTag(node.img, '', 48) +
+        '<span class="brew-label">' + esc(node.label) + '</span></span>';
+    }).join('');
+    var mods = (p.mods || []).map(function (m) {
+      var mi = MOD_IMG[m.type] || [];
+      var extra = m.type === 'splash' ? 'jetable' : m.type === 'lingering' ? 'persistante, ¼ de la durée' : esc(durOf(m.dur) || '');
+      return '<span class="brew-mod">' + imgTag(mi[0], '', 30) + '<span><strong>' + esc(mi[1] || '') +
+        '</strong> → ' + esc(m.label.toLowerCase()) + (extra ? ' · ' + extra : '') + '</span></span>';
+    }).join('');
+    return '<div class="brew"><p class="brew-title">Craft à l’alambic</p>' +
+      '<div class="brew-chain">' + steps + '</div>' +
+      (mods ? '<div class="brew-mods">' + mods + '</div>' : '') +
+      (p.brewNote ? '<p class="brew-note">' + esc(p.brewNote) + '</p>' : '') + '</div>';
+  }
   function viewPotions() {
     var list = B.potions || [];
+    var ed = state.edition === 'java' ? 'Java' : 'Bedrock';
     app.innerHTML = pageHead(catOf('potions'),
-      'Chaque potion, son effet, sa durée et les ingrédients à mettre dans l’alambic.') +
+      'Chaque potion, son effet, sa durée et son craft à l’alambic, ingrédient par ingrédient. Durées affichées pour l’édition ' + ed + '.') +
+      '<div class="brew-intro">' + imgTag('img/brassage/alambic.png', 'brew-stand', 84) +
+      '<div><p class="brew-title">Comment brasser</p>' +
+      '<p>Alambic alimenté en <strong>poudre de blaze</strong> (1 poudre = 20 brassages), jusqu’à 3 fioles en bas, ingrédient en haut, 20 secondes par étape. Presque tout part de la <strong>potion étrange</strong> : fiole d’eau + verrue du Nether.</p>' +
+      '<p>Ensuite, au choix : <strong>poudre de redstone</strong> = durée prolongée, <strong>poudre de glowstone</strong> = puissance II, <strong>poudre à canon</strong> = potion jetable, <strong>souffle de dragon</strong> sur une jetable = potion persistante.</p></div></div>' +
       searchBox('q', 'Rechercher une potion…') + '<div class="rows" id="list"></div>';
     function draw(q) {
       var nq = norm(q);
       var rows = list.filter(function (p) {
-        return !nq || norm(p.name + ' ' + val(p.effect) + ' ' + val(p.ingredients)).indexOf(nq) >= 0;
+        var hay = p.name + ' ' + val(p.effect) + ' ' + (p.brew || []).map(function (n) { return n.label; }).join(' ') + ' ' + enText('potions', p.id);
+        return !nq || norm(hay).indexOf(nq) >= 0;
       });
       document.getElementById('list').innerHTML = rows.length ? rows.map(function (p) {
         return '<article class="row">' + imgTag(p.img, '', 72) + '<div class="row-body">' +
           '<h3 class="row-title">' + esc(p.name) + '</h3>' +
           (p.effect ? '<p>' + esc(val(p.effect)) + '</p>' : '') +
-          (p.duration ? '<p><strong>Durée :</strong> ' + esc(val(p.duration)) + '</p>' : '') +
-          (p.ingredients ? '<p><strong>Ingrédients :</strong> ' + esc(val(p.ingredients)) + '</p>' : '') +
+          (p.duration ? '<p><strong>Durée de base (' + ed + ') :</strong> ' + esc(val(p.duration)) + '</p>' : '') +
+          brewHtml(p) +
           '</div></article>';
       }).join('') : '<div class="empty">Aucune potion ne correspond à cette recherche.</div>';
     }
@@ -388,7 +622,7 @@
       var nq = norm(query);
       var rows = list.filter(function (m) {
         return m.chapter === state.bestiaireChapter &&
-          (!nq || norm(m.name + ' ' + val(m.loot) + ' ' + val(m.tip)).indexOf(nq) >= 0);
+          (!nq || norm(m.name + ' ' + val(m.loot) + ' ' + val(m.tip) + ' ' + enText('bestiaire', m.id)).indexOf(nq) >= 0);
       });
       document.getElementById('list').innerHTML = rows.length ? rows.map(function (m) {
         return '<article class="row">' + imgTag(m.img, '', 72) + '<div class="row-body">' +
@@ -438,7 +672,7 @@
     if (!piece.grid || piece.grid.length !== 9) {
       return '<div class="craft-wrap"><p class="craft-label">Fabrication</p>' +
         '<div class="no-craft">Pas de craft direct sur la table de craft' +
-        (piece.note ? ' : ' + esc(val(piece.note)) : '.') + '</div></div>';
+        (piece.note ? ' : <span>' + esc(val(piece.note)) + '</span>' : '.') + '</div></div>';
     }
     var cells = piece.grid.map(function (id) {
       if (!id) return '<div class="craft-cell"></div>';
@@ -454,13 +688,13 @@
     var stats = '';
     var dmg = pieceDamage(piece), dur = pieceDurability(piece);
     if (piece.protection != null && piece.protection !== '') stats += '<span>Protection <strong>' + esc(piece.protection) + '</strong></span>';
-    if (dmg != null) stats += '<span>Dégâts <strong>' + esc(String(dmg).replace('.', ',')) + '</strong> <span class="muted">(' + (state.edition === 'java' ? 'Java' : 'Bedrock') + ')</span></span>';
+    if (dmg != null) stats += '<span>Dégâts <strong>' + esc(lang === 'en' ? String(dmg) : String(dmg).replace('.', ',')) + '</strong> <span class="muted">(' + (state.edition === 'java' ? 'Java' : 'Bedrock') + ')</span></span>';
     if (dur != null) stats += '<span>Durabilité <strong>' + esc(dur) + '</strong></span>';
     var counts = {};
     (piece.grid || []).forEach(function (id) { if (id) counts[id] = (counts[id] || 0) + 1; });
     var mats = Object.keys(counts).map(function (id) {
       var ing = ingredients[id] || {};
-      return counts[id] + ' × ' + (ing.name || id);
+      return counts[id] + ' × ' + (lang === 'en' && EN.armure && EN.armure.ingredients && EN.armure.ingredients[id] ? EN.armure.ingredients[id] : (ing.name || id));
     }).join(' · ');
     return '<article class="piece piece-detail"><div class="piece-info">' + imgTag(piece.img, piece.name, 96) +
       '<h3 class="row-title">' + esc(piece.name) + '</h3>' +
@@ -483,11 +717,19 @@
       }).join('') + '</div><div class="pieces-picker" id="pieces-picker"></div><div id="piece-detail"></div>' +
       (A.smithingNote ? '<div class="note-box"><strong>Forgeage netherite.</strong> ' + esc(val(A.smithingNote)) + '</div>' : '') +
       (extras.length ? '<h2>Équipement spécial</h2><div class="pieces-picker" id="extras-picker"></div><div id="extra-detail"></div>' : '');
+    function shortPieceName(p) {
+      var bySlot = lang === 'en'
+        ? { casque: 'Helmet', plastron: 'Chestplate', jambieres: 'Leggings', bottes: 'Boots',
+            epee: 'Sword', hache: 'Axe', pioche: 'Pickaxe', pelle: 'Shovel', houe: 'Hoe', lance: 'Spear' }
+        : { casque: 'Casque', plastron: 'Plastron', jambieres: 'Jambières', bottes: 'Bottes',
+            epee: 'Épée', hache: 'Hache', pioche: 'Pioche', pelle: 'Pelle', houe: 'Houe', lance: 'Lance' };
+      return bySlot[p.slot] || String(p.name || '').replace(/\s+en\s+.+$/i, '');
+    }
     function picker(elId, rows, selectedId, onPick) {
       var el = document.getElementById(elId);
       el.innerHTML = rows.map(function (p) {
-        return '<button type="button" data-piece="' + esc(p.id) + '" class="' + (p.id === selectedId ? 'on' : '') + '">' +
-          imgTag(p.img, '', 40) + '<span>' + esc(p.name) + '</span></button>';
+        return '<button type="button" data-piece="' + esc(p.id) + '" title="' + esc(p.name) + '" aria-label="' + esc(p.name) + '" class="' + (p.id === selectedId ? 'on' : '') + '">' +
+          imgTag(p.img, '', 40) + '<span>' + esc(shortPieceName(p)) + '</span></button>';
       }).join('');
       el.querySelectorAll('button[data-piece]').forEach(function (b) {
         b.addEventListener('click', function () { onPick(b.getAttribute('data-piece')); });
@@ -582,7 +824,7 @@
       searchBox('q', 'Rechercher un minerai…') + '<div class="rows" id="list"></div>';
     function draw(q) {
       var nq = norm(q);
-      var rows = list.filter(function (m) { return !nq || norm(m.name).indexOf(nq) >= 0; });
+      var rows = list.filter(function (m) { return !nq || norm(m.name + ' ' + enText('minerais', m.id)).indexOf(nq) >= 0; });
       document.getElementById('list').innerHTML = rows.length ? rows.map(function (m) {
         return '<article class="row">' + imgTag(m.img, '', 72) + '<div class="row-body">' +
           '<h3 class="row-title">' + esc(m.name) + '</h3>' +
@@ -762,7 +1004,7 @@
     app.innerHTML = head +
       '<div class="account-card"><div class="account-head">' +
       (u.discordAvatar ? '<img src="' + esc(u.discordAvatar) + '" alt="" onerror="this.style.display=\'none\'">' : imgTag('img/categories/compte.png', '', 56)) +
-      '<div><h2 style="margin:0">' + esc(u.username) + '</h2>' +
+      '<div><h2 style="margin:0" data-no-i18n>' + esc(u.username) + '</h2>' +
       '<p class="small" style="margin:4px 0 0">Survie : ' + doneCount() + '/' + totalSteps() + ' étapes — Niveau ' + level() +
       ' — Édition ' + (state.edition === 'java' ? 'Java' : 'Bedrock') + '</p></div></div>' +
       discordLine +
@@ -820,7 +1062,7 @@
         }
         body = { confirm: true };
       }
-      if (!window.confirm('Supprimer définitivement votre compte ?')) return;
+      if (!confirmT('Supprimer définitivement votre compte ?')) return;
       api('/api/delete-account', { method: 'POST', body: body }).then(function (r) {
         if (!r.ok) { err.textContent = errMsg(r.data, 'Suppression impossible.'); err.hidden = false; return; }
         state.user = null; reflectUser();
@@ -848,17 +1090,17 @@
       var reviews = data.reviews || [];
       var mine = reviews.filter(function (x) { return x.mine; })[0];
       document.getElementById('avis-head').innerHTML = data.count
-        ? '<p>' + starsHtml(data.average || 0) + ' <strong>' + Number(data.average || 0).toFixed(1).replace('.', ',') + '/5</strong> ' +
+        ? '<p>' + starsHtml(data.average || 0) + ' <strong>' + (lang === 'en' ? Number(data.average || 0).toFixed(1) : Number(data.average || 0).toFixed(1).replace('.', ',')) + '/5</strong> ' +
           '<span class="muted">(' + data.count + ' avis)</span></p>'
         : '<p class="muted">Pas encore d’avis : soyez le premier.</p>';
       drawReviewForm(mine);
       listEl.innerHTML = reviews.length ? reviews.map(function (rev) {
         return '<article class="review" data-id="' + esc(rev.id) + '">' +
-          '<div class="review-head"><span class="who">' + esc(rev.username) + '</span>' + starsHtml(rev.rating) +
+          '<div class="review-head"><span class="who" data-no-i18n>' + esc(rev.username) + '</span>' + starsHtml(rev.rating) +
           '<span class="when">' + esc(fmtDate(rev.updatedAt || rev.createdAt)) + '</span>' +
           (rev.hidden ? '<span class="badge-hidden">Masqué</span>' : '') +
           (rev.reports && data.isAdmin ? '<span class="small">' + rev.reports + ' signalement(s)</span>' : '') + '</div>' +
-          (rev.comment ? '<p class="muted">' + esc(rev.comment) + '</p>' : '') +
+          (rev.comment ? '<p class="muted" data-no-i18n>' + esc(rev.comment) + '</p>' : '') +
           '<div class="review-actions">' +
           (rev.mine ? '<button type="button" data-act="edit">Modifier</button><button type="button" data-act="delete-mine">Supprimer</button>' : '') +
           (!rev.mine && state.user ? '<button type="button" data-act="report">Signaler</button>' : '') +
@@ -880,14 +1122,14 @@
         }
         var req = null;
         if (act === 'delete-mine') {
-          if (!window.confirm('Supprimer votre avis ?')) return;
+          if (!confirmT('Supprimer votre avis ?')) return;
           req = api('/api/reviews', { method: 'DELETE' });
         } else if (act === 'report') {
           req = api('/api/reviews/' + encodeURIComponent(id) + '/report', { method: 'POST', body: {} });
         } else if (act === 'restore') {
           req = api('/api/reviews/' + encodeURIComponent(id) + '/restore', { method: 'POST', body: {} });
         } else if (act === 'delete-admin') {
-          if (!window.confirm('Supprimer cet avis ?')) return;
+          if (!confirmT('Supprimer cet avis ?')) return;
           req = api('/api/reviews/' + encodeURIComponent(id), { method: 'DELETE' });
         }
         if (req) req.then(function (res) {
@@ -978,7 +1220,7 @@
       el.innerHTML = '<h2>Vos mondes</h2>' + (worlds.length ? '<div class="rows">' + worlds.map(function (w) {
         return '<a class="world-card" href="#/collaboratif/' + esc(w.id) + '">' +
           imgTag('img/categories/collaboratif.png', '', 54) +
-          '<span class="grow"><span class="row-title">' + esc(w.name) + '</span><br>' +
+          '<span class="grow"><span class="row-title" data-no-i18n>' + esc(w.name) + '</span><br>' +
           '<span class="muted">' + platformLabel(w.platform) + ' — ' + esc(w.memberCount != null ? w.memberCount : '?') +
           ' membre(s), places illimitées' +
           (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') +
@@ -1046,14 +1288,14 @@
       var total = totalSteps();
       app.innerHTML =
         '<p><a href="#/collaboratif">&lt; Tous mes mondes</a></p>' +
-        '<div class="page-head"><h1>' + esc(w.name) + '</h1>' +
+        '<div class="page-head"><h1 data-no-i18n>' + esc(w.name) + '</h1>' +
         '<p>' + platformLabel(w.platform) + ' — ' + esc(w.memberCount) + ' membre(s), places illimitées' +
         (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') + '</p>' +
         (w.inviteCode ? '<p class="small">Code d’invitation à partager :</p><p><span class="code-box">' + esc(w.inviteCode) + '</span> ' +
           '<button class="btn small-btn" id="copy-code" type="button">Copier</button></p>' : '') +
         '</div>' +
         '<h2>Membres</h2><div id="members">' + (w.members || []).map(function (m) {
-          return '<div class="member"><span class="grow"><strong>' + esc(m.username) + '</strong>' +
+          return '<div class="member"><span class="grow"><strong data-no-i18n>' + esc(m.username) + '</strong>' +
             (m.role === 'owner' ? ' <span class="tag">Créateur</span>' : '') + '</span>' +
             (isOwner && m.role !== 'owner'
               ? '<button class="btn small-btn danger" type="button" data-kick="' + esc(m.userId) + '">Retirer</button>' : '') +
@@ -1103,7 +1345,7 @@
       document.getElementById('members').addEventListener('click', function (ev) {
         var b = ev.target.closest('button[data-kick]');
         if (!b) return;
-        if (!window.confirm('Retirer ce membre du monde ?')) return;
+        if (!confirmT('Retirer ce membre du monde ?')) return;
         api(base + '/members/' + encodeURIComponent(b.getAttribute('data-kick')), { method: 'DELETE' }).then(function (r) {
           if (!r.ok) { toast(errMsg(r.data), true); return; }
           toast('Membre retiré.'); viewWorld(id);
@@ -1111,7 +1353,7 @@
       });
       var regen = document.getElementById('regen');
       if (regen) regen.addEventListener('click', function () {
-        if (!window.confirm('Régénérer le code ? L’ancien code ne fonctionnera plus.')) return;
+        if (!confirmT('Régénérer le code ? L’ancien code ne fonctionnera plus.')) return;
         api(base + '/regenerate-code', { method: 'POST', body: {} }).then(function (r) {
           if (!r.ok) { toast(errMsg(r.data), true); return; }
           toast('Nouveau code généré.'); viewWorld(id);
@@ -1119,7 +1361,7 @@
       });
       var del = document.getElementById('delete-world');
       if (del) del.addEventListener('click', function () {
-        if (!window.confirm('Supprimer définitivement ce monde, sa progression, ses notes et sa discussion ?')) return;
+        if (!confirmT('Supprimer définitivement ce monde, sa progression, ses notes et sa discussion ?')) return;
         api(base, { method: 'DELETE' }).then(function (r) {
           if (!r.ok) { toast(errMsg(r.data), true); return; }
           toast('Monde supprimé.'); location.hash = '#/collaboratif';
@@ -1127,7 +1369,7 @@
       });
       var leave = document.getElementById('leave');
       if (leave) leave.addEventListener('click', function () {
-        if (!window.confirm('Quitter ce monde ?')) return;
+        if (!confirmT('Quitter ce monde ?')) return;
         api(base + '/leave', { method: 'POST', body: {} }).then(function (r) {
           if (!r.ok) { toast(errMsg(r.data), true); return; }
           toast('Vous avez quitté le monde.'); location.hash = '#/collaboratif';
@@ -1170,7 +1412,7 @@
         if (!el) return;
         var notes = w.notes || [];
         el.innerHTML = notes.length ? '<div class="rows">' + notes.map(function (n) {
-          return '<article class="row"><div class="row-body"><h3 class="row-title">' + esc(n.name) + '</h3>' +
+          return '<article class="row"><div class="row-body"><h3 class="row-title" data-no-i18n>' + esc(n.name) + '</h3>' +
             '<p class="small">Par ' + esc(n.authorName || '') +
             (n.updatedByName && n.updatedByName !== n.authorName ? ', modifiée par ' + esc(n.updatedByName) : '') +
             (n.updatedAt ? ' — ' + esc(fmtDateTime(n.updatedAt)) : '') + '</p>' +
@@ -1197,7 +1439,7 @@
             document.getElementById('note-form').scrollIntoView({ behavior: 'smooth' });
           });
         } else if (delB) {
-          if (!window.confirm('Supprimer cette note ?')) return;
+          if (!confirmT('Supprimer cette note ?')) return;
           api(base + '/notes/' + encodeURIComponent(delB.getAttribute('data-note-delete')), { method: 'DELETE' })
             .then(function (r) {
               if (!r.ok) { toast(errMsg(r.data), true); return; }
@@ -1248,7 +1490,7 @@
           return '<figure class="photo-card">' +
             '<a href="' + base + '/photos/' + encodeURIComponent(ph.id) + '" target="_blank" rel="noopener">' +
             '<img src="' + base + '/photos/' + encodeURIComponent(ph.id) + '" alt="' + esc(ph.caption || 'Photo du monde') + '" loading="lazy"></a>' +
-            '<figcaption>' + (ph.caption ? '<strong>' + esc(ph.caption) + '</strong><br>' : '') +
+            '<figcaption>' + (ph.caption ? '<strong data-no-i18n>' + esc(ph.caption) + '</strong><br>' : '') +
             '<span class="small">Par ' + esc(ph.authorName || '') +
             (ph.createdAt ? ' — ' + esc(fmtDateTime(ph.createdAt)) : '') + '</span>' +
             ((ph.mine || isOwner)
@@ -1269,7 +1511,7 @@
       document.getElementById('photos').addEventListener('click', function (ev) {
         var b = ev.target.closest('button[data-photo-delete]');
         if (!b) return;
-        if (!window.confirm('Supprimer cette photo ?')) return;
+        if (!confirmT('Supprimer cette photo ?')) return;
         api(base + '/photos/' + encodeURIComponent(b.getAttribute('data-photo-delete')), { method: 'DELETE' })
           .then(function (r) {
             if (!r.ok) { toast(errMsg(r.data), true); return; }
@@ -1335,9 +1577,9 @@
         if (!chat) return;
         var atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
         chat.innerHTML = messages.length ? messages.map(function (m) {
-          return '<div class="msg"><span class="who">' + esc(m.authorName) + '</span>' +
+          return '<div class="msg"><span class="who" data-no-i18n>' + esc(m.authorName) + '</span>' +
             '<span class="when">' + esc(fmtDateTime(m.createdAt)) + '</span>' +
-            '<p>' + esc(m.body) + '</p>' +
+            '<p data-no-i18n>' + esc(m.body) + '</p>' +
             (m.mine ? '<button type="button" data-msg-delete="' + esc(m.id) + '">Supprimer</button>' : '') + '</div>';
         }).join('') : '<p class="muted">Aucun message : lancez la discussion.</p>';
         if (atBottom) chat.scrollTop = chat.scrollHeight;
@@ -1413,7 +1655,13 @@
   /* ---------- Initialisation ---------- */
   buildMenu();
   reflectEdition();
+  reflectLang();
   updateSideProgress();
+  document.querySelectorAll('.lang-toggle button').forEach(function (b) {
+    b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
+  });
+  startI18nObserver();
+  if (lang === 'en') translateTree(document.body);
   document.querySelectorAll('.edition-toggle button').forEach(function (b) {
     b.addEventListener('click', function () { setEdition(b.getAttribute('data-edition')); });
   });

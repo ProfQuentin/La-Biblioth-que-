@@ -41,11 +41,11 @@ p{margin:0 0 12px}
 
 /* ---------- En-tête ---------- */
 .topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar);z-index:60;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 22px}
-.brand{display:flex;align-items:center;gap:18px;color:var(--text);min-width:0}
+.brand{display:flex;align-items:center;gap:18px;color:var(--text);min-width:0;flex:1 1 auto}
 .brand:hover{text-decoration:none}
 .brand-logo{width:72px;height:72px;object-fit:contain;image-rendering:auto;flex:none}
 .brand-title{font-family:var(--pixel);font-size:clamp(15px,3vw,27px);letter-spacing:.02em;white-space:nowrap}
-.account-link{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--text);border:2px solid var(--green);padding:10px 16px;font-weight:600;white-space:nowrap}
+.account-link{margin-left:auto;flex:none;display:flex;align-items:center;gap:10px;color:var(--text);border:2px solid var(--green);padding:10px 16px;font-weight:600;white-space:nowrap}
 .account-link:hover{background:rgba(86,190,60,.12);text-decoration:none}
 .account-link img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
 .hex-btn{display:none;flex:none;width:52px;height:58px;border:0;background:transparent;padding:0;position:relative}
@@ -83,6 +83,10 @@ p{margin:0 0 12px}
 .edition-toggle{display:flex;border:2px solid var(--line);margin-bottom:16px}
 .edition-toggle button{flex:1;background:transparent;border:0;color:var(--grey);font-family:var(--pixel);font-size:10px;padding:12px 4px}
 .edition-toggle button.on{background:var(--green);color:#0d1a08}
+.lang-toggle{display:flex;border:2px solid var(--line);margin-bottom:16px}
+.lang-toggle button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:0;color:var(--grey);font-size:13px;font-weight:600;padding:9px 4px;min-width:0}
+.lang-toggle button img{width:30px;height:20px;object-fit:cover;border:1px solid var(--line);flex:none}
+.lang-toggle button.on{background:rgba(86,190,60,.16);color:var(--text);box-shadow:inset 0 0 0 2px var(--green)}
 .menu-secondary{border-top:1px solid var(--line);padding-top:12px}
 .side-legal{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px}
 .side-legal a{color:var(--grey2)}
@@ -148,30 +152,55 @@ p{margin:0 0 12px}
 .danger-dots i{width:9px;height:9px;background:var(--line);display:block}
 .danger-dots i.on{background:var(--red)}
 
+
+/* Potions : craft à l'alambic */
+.brew-intro{display:flex;gap:18px;align-items:flex-start;border:1px solid var(--line);padding:16px;margin:0 0 22px}
+.brew-intro .brew-stand{width:84px;height:84px;object-fit:contain;image-rendering:pixelated;flex:none}
+.brew-intro p{color:var(--grey);margin:0 0 6px}
+.brew-intro p strong{color:var(--text)}
+.brew{margin-top:10px;border:1px solid var(--line);background:var(--bg2);padding:12px}
+.brew-title{font-family:var(--pixel);font-size:10px;text-transform:uppercase;color:var(--green);margin:0 0 10px;line-height:1.6}
+.brew-chain{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 4px}
+.brew-node{display:flex;flex-direction:column;align-items:center;gap:4px;width:74px;text-align:center}
+.brew-node img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated}
+.brew-node.ing img{width:40px;height:40px;margin-top:4px}
+.brew-node.final img{width:54px;height:54px}
+.brew-label{font-size:11px;line-height:1.25;color:var(--grey);overflow-wrap:break-word}
+.brew-node.final .brew-label{color:var(--text);font-weight:600}
+.brew-sep{color:var(--green);font-size:20px;font-weight:700;line-height:48px;flex:none}
+.brew-mods{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.brew-mod{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);padding:5px 10px 5px 6px;font-size:13px;color:var(--grey)}
+.brew-mod img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated;flex:none}
+.brew-mod strong{color:var(--text);font-weight:600}
+.brew-note{font-size:13px;margin:10px 0 0}
+
 /* Armure / craft */
-.materials{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
-.materials button{display:flex;align-items:center;gap:9px;background:transparent;border:2px solid var(--line);color:var(--text);padding:9px 14px;font-size:15px;cursor:pointer}
-.materials button img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
+.materials{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:0 0 14px}
+.materials button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;background:transparent;border:2px solid var(--line);color:var(--text);padding:7px 8px;font-size:14px;cursor:pointer;min-width:0}
+.materials button img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated;flex:none}
 .materials button.on{border-color:var(--green);background:rgba(86,190,60,.1)}
-.pieces-picker{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
-.pieces-picker button{display:flex;align-items:center;gap:8px;background:var(--bg2);border:2px solid var(--line);color:var(--text);padding:7px 12px 7px 8px;font-size:14px;cursor:pointer}
-.pieces-picker button img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}
+.pieces-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:0 0 18px}
+.pieces-picker button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:86px;background:var(--bg2);border:2px solid var(--line);color:var(--text);padding:8px 4px;font-size:13px;line-height:1.25;cursor:pointer;min-width:0}
+.pieces-picker button img{width:42px;height:42px;object-fit:contain;image-rendering:pixelated}
+.pieces-picker button span{max-width:100%;overflow-wrap:break-word;text-align:center}
 .pieces-picker button.on{border-color:var(--green);background:rgba(86,190,60,.12)}
 .piece{display:flex;gap:26px;padding:24px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .piece-info{flex:1;min-width:230px}
 .piece-info>img{width:96px;height:96px;object-fit:contain;image-rendering:pixelated}
 .stats{display:flex;flex-wrap:wrap;gap:8px 26px;margin:12px 0;color:var(--grey)}
 .stats strong{color:var(--text)}
-.craft-wrap{flex:none;text-align:center}
+.craft-wrap{flex:0 1 360px;width:min(360px,100%);text-align:center}
 .craft-label{font-family:var(--pixel);font-size:10px;text-transform:uppercase;color:var(--grey);margin:0 0 8px;text-align:center}
-.craft-table{display:inline-block;padding:22px;background:#a87c4f url('../img/objets/planches.png') repeat;background-size:88px;border:3px solid #4a3319;box-shadow:inset 0 0 0 3px rgba(255,235,200,.25),0 10px 28px rgba(0,0,0,.45);image-rendering:pixelated}
-.craft-grid{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);gap:6px;padding:10px;background:rgba(58,38,22,.88);border:3px solid #2e1d10}
-.craft-cell{display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(255,238,205,.38),rgba(255,238,205,.38)),#c48a58 url('../img/objets/planches.png') repeat;background-size:64px;border:2px solid #3a2614;box-shadow:inset 0 0 0 2px rgba(255,240,210,.18);image-rendering:pixelated}
-.craft-cell img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.45))}
+/* Vraie texture du dessus de la table de craft : ses 9 cases occupent
+   x/y = 4-5, 7-8, 10-11 sur 16, donc grille à 25% / 50% de la table. */
+.craft-table{position:relative;display:block;width:min(360px,100%);aspect-ratio:1;margin:0 auto;background:url('../img/ui/table-craft.png') center/100% 100% no-repeat;box-shadow:0 10px 28px rgba(0,0,0,.45);image-rendering:pixelated}
+.craft-grid{position:absolute;left:25%;top:25%;width:50%;height:50%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:12.5%}
+.craft-cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.craft-cell img{width:110%;max-width:none;height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.45))}
 .craft-arrow{color:var(--green);font-size:26px;line-height:1.2;margin:6px 0 2px}
-.craft-result{display:inline-flex;align-items:center;justify-content:center;width:88px;height:88px;padding:8px;background:#a87c4f url('../img/objets/planches.png') repeat;background-size:88px;border:3px solid #4a3319;box-shadow:inset 0 0 0 3px rgba(255,235,200,.25);image-rendering:pixelated}
+.craft-result{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;padding:8px;background:url('../img/ui/table-craft.png') center/100% 100% no-repeat;box-shadow:0 8px 22px rgba(0,0,0,.4);image-rendering:pixelated}
 .craft-result img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.45))}
-.no-craft{color:var(--grey);border:1px dashed var(--line);padding:18px;max-width:240px;text-align:left}
+.no-craft{color:var(--grey);border:1px dashed var(--line);padding:18px;max-width:min(340px,100%);text-align:left}
 .note-box{border-left:3px solid var(--green);background:var(--bg2);padding:16px 18px;margin:24px 0;color:var(--grey)}
 .note-box strong{color:var(--text)}
 
@@ -280,13 +309,43 @@ p{margin:0 0 12px}
   .sommaire .num{width:32px}
   .row{gap:14px;padding:16px 2px}
   .row>img{width:56px;height:56px}
-  .craft-grid{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px)}
-  .craft-cell img{width:44px;height:44px}
+  .page-head .cat-img{width:64px;height:64px}
+  .materials{grid-template-columns:repeat(4,1fr)}
+  .materials button{flex-direction:column;gap:3px;min-height:64px;padding:6px 2px;font-size:12px}
+  .materials button img{width:28px;height:28px}
+  .pieces-picker{grid-template-columns:repeat(3,1fr)}
+  .pieces-picker button{min-height:82px}
+  .piece{gap:18px;padding:20px 0}
+  .piece-info{min-width:0;width:100%}
+  .brew-intro{gap:12px;padding:12px}
+  .brew-intro .brew-stand{width:60px;height:60px}
+  .brew{padding:10px}
+  .brew-node{width:62px}
+  .brew-node img{width:42px;height:42px}
+  .brew-node.ing img{width:34px;height:34px}
+  .brew-node.final img{width:48px;height:48px}
+  .brew-label{font-size:10px}
+  .brew-sep{font-size:16px;line-height:42px}
+  .craft-wrap{width:100%}
+  .craft-table{width:min(340px,92vw)}
   .portal-frame{width:min(62vw,280px);height:min(64vh,440px)}
 }
+@media (max-width:700px){
+  .topbar{gap:8px;padding:0 10px}
+  .hex-btn{width:44px;height:50px}
+  .brand{gap:8px}
+  .brand-logo{width:42px;height:42px}
+  .brand-title{font-size:clamp(10px,3.4vw,12px);letter-spacing:0}
+  .account-link{width:44px;height:44px;padding:0;justify-content:center}
+  .account-link img{width:26px;height:26px}
+  .legal-top{gap:8px;padding:0 12px}
+  .legal-top img{width:44px;height:44px}
+  .legal-top .brand{gap:10px}
+  .sidebar{width:min(320px,88vw)}
+  .menu-title{font-size:10px}
+}
 @media (max-width:420px){
-  .brand-title{font-size:13px}
-  .topbar{gap:10px;padding:0 12px}
+  .topbar{gap:7px;padding:0 8px}
   .sommaire .som-desc{font-size:14px}
   .hero-title{font-size:24px}
 }

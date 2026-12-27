@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=202612274">
+<link rel="stylesheet" href="css/app.css?v=202612277">
 </head>
 <body>
 
@@ -36,7 +36,7 @@
   </a>
   <a class="account-link" href="#/compte">
     <img src="img/categories/compte.png" alt="" width="28" height="28" onerror="this.style.display='none'">
-    <span id="account-link-label">Mon compte</span>
+    <span id="account-link-label" data-no-i18n>Mon compte</span>
   </a>
 </header>
 
@@ -56,6 +56,11 @@
   <ul class="menu" id="menu"></ul>
 
   <div class="side-bottom">
+    <p class="edition-label">Langue</p>
+    <div class="lang-toggle" role="group" aria-label="Choisir la langue">
+      <button type="button" data-lang="fr" aria-pressed="true"><img src="img/ui/drapeau-fr.png" alt="" width="30" height="20"><span>Français</span></button>
+      <button type="button" data-lang="en" aria-pressed="false"><img src="img/ui/drapeau-gb.png" alt="" width="30" height="20"><span>English</span></button>
+    </div>
     <p class="edition-label">Édition du jeu</p>
     <div class="edition-toggle" role="group" aria-label="Choisir l'édition du jeu">
       <button type="button" data-edition="java">JAVA</button>
@@ -89,13 +94,15 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/data-enchantements.js?v=202612274"></script>
-<script src="js/data-potions.js?v=202612274"></script>
-<script src="js/data-bestiaire.js?v=202612274"></script>
-<script src="js/data-armure.js?v=202612274"></script>
-<script src="js/data-survie.js?v=202612274"></script>
-<script src="js/data-redstone.js?v=202612274"></script>
-<script src="js/data-update.js?v=202612274"></script>
-<script src="js/app.js?v=202612274"></script>
+<script src="js/data-enchantements.js?v=202612277"></script>
+<script src="js/data-potions.js?v=202612277"></script>
+<script src="js/data-bestiaire.js?v=202612277"></script>
+<script src="js/data-armure.js?v=202612277"></script>
+<script src="js/data-survie.js?v=202612277"></script>
+<script src="js/data-redstone.js?v=202612277"></script>
+<script src="js/data-update.js?v=202612277"></script>
+<script src="js/i18n-ui.js?v=202612277"></script>
+<script src="js/i18n-en.js?v=202612277"></script>
+<script src="js/app.js?v=202612277"></script>
 </body>
 </html>
