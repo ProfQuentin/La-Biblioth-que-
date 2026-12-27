@@ -1,0 +1,17 @@
+# Configuration Cloudflare Pages — La Bibliothèque (guide Minecraft)
+# Voir GUIDE-MISE-EN-LIGNE.md pour le guide pas à pas.
+
+name = "minecraft-bibliotheque"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+# Base de données D1.
+# IMPORTANT : remplace database_id ci-dessous par l'identifiant de TA base
+# « la-bibliotheque » (Cloudflare > Workers & Pages > D1 > la-bibliotheque >
+# l'identifiant est affiché en haut de la page de la base).
+# Ce n'est pas un secret, il peut rester dans le dépôt GitHub.
+# Le nom du binding doit rester exactement "DB" : c'est celui que le code utilise.
+[[d1_databases]]
+binding = "DB"
+database_name = "minecraft-bibliotheque"
+database_id = "68352af3-030d-4352-9fbf-b13357a3d567"

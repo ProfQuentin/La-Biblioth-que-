@@ -1,0 +1,1280 @@
+'use strict';
+/* La Bibliothèque — guide Minecraft (front-end) */
+(function () {
+  var B = window.BIBLIO || {};
+  var app = document.getElementById('app');
+  var toastEl = document.getElementById('toast');
+
+  var CATS = [
+    { route: 'enchantements', num: '01', title: 'Enchantements', img: 'img/categories/enchantements.png', desc: 'Tous les enchantements, leurs niveaux, les objets concernés et où les obtenir.' },
+    { route: 'potions', num: '02', title: 'Potions', img: 'img/categories/potions.png', desc: 'Effets, durées et ingrédients de chaque potion à préparer à l’alambic.' },
+    { route: 'bestiaire', num: '03', title: 'Bestiaire', img: 'img/categories/bestiaire.png', desc: 'Monstres, animaux, villageois, créatures aquatiques, Nether et boss : vie, danger, butin et conseils.' },
+    { route: 'armure', num: '04', title: 'Armure / Armes', img: 'img/categories/armure.png', desc: 'Chaque pièce et chaque arme, matière par matière, avec son craft sur la table de craft.' },
+    { route: 'survie', num: '05', title: 'Survie', img: 'img/categories/survie.png', desc: 'Le parcours complet en 52 étapes, de la première nuit jusqu’à l’Ender Dragon. Cochez au fur et à mesure.' },
+    { route: 'minerais', num: '06', title: 'Minerais par couche', img: 'img/categories/minerais.png', desc: 'À quelle hauteur Y creuser pour chaque minerai, et avec quelle pioche.' },
+    { route: 'redstone', num: '07', title: 'Redstone', img: 'img/categories/redstone.png', desc: 'Les composants et des circuits simples à reproduire, étape par étape.' },
+    { route: 'farms', num: '08', title: 'Farms & XP', img: 'img/categories/farms.png', desc: 'Fermes classiques et fermes à expérience, avec matériaux et rendement.' },
+    { route: 'update', num: '09', title: 'Update', img: 'img/categories/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
+    { route: 'collaboratif', num: '10', title: 'Espace collaboratif', img: 'img/categories/collaboratif.png', desc: 'Créez un monde avec vos amis : progression partagée, notes et discussion.' }
+  ];
+
+  /* ---------- État ---------- */
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var state = {
+    edition: lsGet('biblio_edition', null) || 'bedrock',
+    editionChosen: !!lsGet('biblio_edition', null),
+    progress: new Set(lsGet('biblio_progress', [])),
+    user: null,
+    apiOk: null,
+    material: null,
+    bestiaireChapter: 'monstres',
+    farmType: 'toutes',
+    reviewRating: 0,
+    chatTimer: null
+  };
+
+  /* ---------- Utilitaires ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function norm(s) {
+    return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  }
+  function val(v) { /* string | array | autre -> texte lisible */
+    if (v == null) return '';
+    if (Array.isArray(v)) return v.join(', ');
+    return String(v);
+  }
+  function imgTag(src, cls, size) {
+    if (!src) return '';
+    return '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(src) + '" alt="" loading="lazy"' +
+      (size ? ' width="' + size + '" height="' + size + '"' : '') +
+      ' onerror="this.style.display=\'none\'">';
+  }
+  function toast(msg, isErr) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast' + (isErr ? ' err' : '');
+    toastEl.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.hidden = true; }, 4200);
+  }
+  var ERRORS = {
+    INVALID_USERNAME: 'Pseudo invalide (3 à 20 caractères : lettres, chiffres, _ ou -).',
+    INVALID_PIN: 'Le code PIN doit contenir 4 à 6 chiffres.',
+    USERNAME_TAKEN: 'Ce pseudo est déjà pris.',
+    BAD_CREDENTIALS: 'Pseudo ou code PIN incorrect.',
+    NOT_LOGGED_IN: 'Vous devez être connecté.',
+    UNAUTHORIZED: 'Vous devez être connecté.',
+    WRONG_PIN: 'Code PIN actuel incorrect.',
+    PIN_NOT_SET: 'Aucun code PIN sur ce compte (connexion Discord).',
+    DISCORD_ALREADY_LINKED: 'Ce compte Discord est déjà lié à un autre compte.',
+    WORLD_NOT_FOUND: 'Monde introuvable.',
+    WORLD_FULL: 'Ce monde est complet.',
+    ALREADY_MEMBER: 'Vous faites déjà partie de ce monde.',
+    NOT_MEMBER: 'Vous ne faites pas partie de ce monde.',
+    NOT_OWNER: 'Seul le créateur du monde peut faire cela.',
+    INVALID_CODE: 'Code d’invitation invalide.',
+    OWNER_NOT_FOUND: 'Aucun monde trouvé pour ce pseudo de créateur.',
+    CONFLICT: 'Quelqu’un vient de modifier cela : rechargez pour voir la dernière version.',
+    RATE_LIMITED: 'Trop de tentatives, patientez un peu.',
+    INVALID_RATING: 'Choisissez une note de 1 à 5 étoiles.',
+    COMMENT_TOO_LONG: 'Commentaire trop long.',
+    ALREADY_REPORTED: 'Vous avez déjà signalé cet avis.',
+    NOT_FOUND: 'Introuvable.'
+  };
+  function errMsg(data, fallback) {
+    var code = data && data.error;
+    return (code && ERRORS[code]) || fallback || 'Une erreur est survenue, réessayez.';
+  }
+  function api(path, opts) {
+    opts = opts || {};
+    return fetch(path, {
+      method: opts.method || 'GET',
+      headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      credentials: 'same-origin'
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        return { ok: r.ok, status: r.status, data: data || {} };
+      });
+    }).catch(function () { return { ok: false, status: 0, data: {} }; });
+  }
+  function fmtDate(s) {
+    if (!s) return '';
+    var d = new Date(s);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function fmtDateTime(s) {
+    if (!s) return '';
+    var d = new Date(s);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' +
+      d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  /* ---------- Progression survie ---------- */
+  function allSteps() {
+    var out = [];
+    (B.survie || []).forEach(function (ch) {
+      (ch.steps || []).forEach(function (st) { out.push({ chapter: ch, step: st }); });
+    });
+    return out;
+  }
+  function totalSteps() { return allSteps().length || 52; }
+  function doneCount() {
+    var ids = {};
+    allSteps().forEach(function (x) { ids[x.step.id] = 1; });
+    var n = 0;
+    state.progress.forEach(function (id) { if (ids[id]) n++; });
+    return n;
+  }
+  function level() { return Math.round(doneCount() / totalSteps() * 30); }
+  function firstUnchecked() {
+    var list = allSteps();
+    for (var i = 0; i < list.length; i++) {
+      if (!state.progress.has(list[i].step.id)) return list[i];
+    }
+    return null;
+  }
+  var saveTimer = null;
+  function saveProgress() {
+    lsSet('biblio_progress', Array.from(state.progress));
+    updateSideProgress();
+    if (state.user) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        api('/api/state', { method: 'PUT', body: { data: { progress: Array.from(state.progress), edition: state.edition } } });
+      }, 400);
+    }
+  }
+  function updateSideProgress() {
+    var done = doneCount(), total = totalSteps();
+    var hearts = document.getElementById('side-hearts');
+    if (hearts) {
+      var full = Math.round(done / total * 10), html = '';
+      for (var i = 0; i < 10; i++) {
+        html += '<img src="img/ui/coeur.png" alt="" class="' + (i < full ? '' : 'empty') + '" onerror="this.style.display=\'none\'">';
+      }
+      hearts.innerHTML = html;
+    }
+    var fill = document.getElementById('xp-fill');
+    if (fill) fill.style.width = (done / total * 100) + '%';
+    var lv = document.getElementById('xp-level');
+    if (lv) lv.textContent = 'Niv. ' + level();
+    var lab = document.getElementById('side-progress-label');
+    if (lab) lab.textContent = 'Survie : ' + done + '/' + total + ' étapes';
+  }
+
+  /* ---------- Menu / édition ---------- */
+  function buildMenu() {
+    var menu = document.getElementById('menu');
+    menu.innerHTML = CATS.map(function (c) {
+      return '<li><a href="#/' + c.route + '" data-route="' + c.route + '">' +
+        '<span class="menu-num">' + c.num + '</span>' + imgTag(c.img, '', 30) +
+        '<span>' + esc(c.title) + '</span></a></li>';
+    }).join('');
+  }
+  function setActive(route) {
+    document.querySelectorAll('#sidebar a[data-route]').forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-route') === route);
+    });
+  }
+  function reflectEdition() {
+    document.querySelectorAll('.edition-toggle button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-edition') === state.edition);
+      b.setAttribute('aria-pressed', b.getAttribute('data-edition') === state.edition ? 'true' : 'false');
+    });
+  }
+  function setEdition(ed, silent) {
+    state.edition = ed === 'java' ? 'java' : 'bedrock';
+    state.editionChosen = true;
+    lsSet('biblio_edition', state.edition);
+    reflectEdition();
+    if (state.user) saveProgress();
+    if (!silent) {
+      toast('Édition ' + (state.edition === 'java' ? 'Java' : 'Bedrock') + ' sélectionnée.');
+      render();
+    }
+  }
+  function reflectUser() {
+    var lab = document.getElementById('account-link-label');
+    if (lab) lab.textContent = state.user ? state.user.username : 'Mon compte';
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('scrim').hidden = true;
+    document.getElementById('menu-btn').setAttribute('aria-expanded', 'false');
+  }
+
+  /* ---------- Portail d'entrée ---------- */
+  function maybePortal() {
+    var params = new URLSearchParams(location.search);
+    var discord = params.get('discord');
+    if (discord) {
+      history.replaceState(null, '', location.pathname + location.hash);
+      try { sessionStorage.setItem('biblio_intro_seen', '1'); } catch (e) {}
+      setTimeout(function () {
+        toast(discord === 'ok' ? 'Connexion Discord réussie, bienvenue !' : 'La connexion Discord a échoué, réessayez depuis Mon compte.', discord !== 'ok');
+      }, 350);
+      return;
+    }
+    var seen = false;
+    try { seen = !!sessionStorage.getItem('biblio_intro_seen'); } catch (e) {}
+    if (seen) return;
+    try { sessionStorage.setItem('biblio_intro_seen', '1'); } catch (e) {}
+    var portal = document.getElementById('portal');
+    var box = document.getElementById('portal-particles');
+    var html = '';
+    for (var i = 0; i < 26; i++) {
+      html += '<span style="left:' + (Math.random() * 100) + '%;top:' + (20 + Math.random() * 80) +
+        '%;animation-delay:' + (Math.random() * 1.6) + 's"></span>';
+    }
+    box.innerHTML = html;
+    portal.hidden = false;
+    portal.setAttribute('aria-hidden', 'false');
+    var done = false;
+    function leave() {
+      if (done) return; done = true;
+      portal.classList.add('leaving');
+      setTimeout(function () { portal.hidden = true; portal.classList.remove('leaving'); }, 1080);
+    }
+    portal.addEventListener('click', leave);
+    setTimeout(leave, 1300);
+  }
+
+  /* ---------- Composants ---------- */
+  function pageHead(cat, intro, extra) {
+    return '<div class="page-head">' + imgTag(cat.img, 'cat-img', 84) +
+      '<h1>' + esc(cat.title) + '</h1><p>' + esc(intro) + '</p>' + (extra || '') + '</div>';
+  }
+  function catOf(route) { return CATS.filter(function (c) { return c.route === route; })[0]; }
+  function heartsHtml(hp) {
+    if (hp == null || isNaN(hp)) return '';
+    var full = Math.floor(hp / 2), half = hp % 2 === 1, html = '<span class="hearts-line" aria-label="' + hp + ' points de vie">';
+    var shown = Math.min(full, 20);
+    for (var i = 0; i < shown; i++) html += '<img src="img/ui/coeur.png" alt="" onerror="this.style.display=\'none\'">';
+    if (half && shown < 20) html += '<img src="img/ui/coeur-moitie.png" alt="" onerror="this.style.display=\'none\'">';
+    if (full > 20) html += '<span class="muted">× ' + full + '</span>';
+    return html + '</span>';
+  }
+  function starsHtml(rating) {
+    var html = '<span class="stars" aria-label="' + rating + ' sur 5">';
+    for (var i = 1; i <= 5; i++) {
+      html += '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" fill="' +
+        (i <= Math.round(rating) ? '#56be3c' : 'none') + '" stroke="#56be3c" stroke-width="1.6"/></svg>';
+    }
+    return html + '</span>';
+  }
+  function searchBox(id, placeholder) {
+    return '<input class="search" id="' + id + '" type="search" placeholder="' + esc(placeholder) + '" autocomplete="off">';
+  }
+  function bindSearch(id, fn) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', function () { fn(el.value); });
+  }
+  function loginPrompt(text) {
+    return '<div class="empty"><p>' + esc(text) + '</p><p><a class="btn" href="#/compte">Se connecter</a></p></div>';
+  }
+
+  /* ---------- Accueil ---------- */
+  function viewHome() {
+    var done = doneCount(), total = totalSteps(), next = firstUnchecked();
+    var html = '<h1 class="hero-title"><span>Survivre</span><span>Construire</span><span class="green">Explorer</span></h1>';
+    if (next) {
+      html += '<p><a class="btn solid" href="#/survie" data-continue="' + esc(next.step.id) + '">Continuer &gt;</a></p>' +
+        '<p class="muted">Prochaine étape : <strong style="color:#fff">' + esc(next.step.title) + '</strong> — ' + esc(next.chapter.title) + '</p>';
+    } else if (total) {
+      html += '<p><a class="btn solid" href="#/survie">Revoir la survie &gt;</a></p>' +
+        '<p class="muted">Parcours de survie terminé. Beau travail, mineur.</p>';
+    }
+    html += '<div class="progress-line"><span class="counter">' + done + '/' + total + ' étapes</span>' +
+      '<div class="xp-bar"><div class="xp-fill" style="width:' + (total ? done / total * 100 : 0) + '%"></div></div>' +
+      '<span class="counter">Niveau ' + level() + '</span></div>';
+    html += '<ol class="sommaire">' + CATS.map(function (c) {
+      return '<li><a href="#/' + c.route + '"><span class="num">' + c.num + '</span>' + imgTag(c.img, '', 72) +
+        '<span><span class="som-title">' + esc(c.title) + '</span><span class="som-desc">' + esc(c.desc) + '</span></span>' +
+        '<span class="arrow">&gt;</span></a></li>';
+    }).join('') + '</ol>';
+    app.innerHTML = html;
+    var cont = app.querySelector('[data-continue]');
+    if (cont) cont.addEventListener('click', function () {
+      try { sessionStorage.setItem('biblio_focus_step', cont.getAttribute('data-continue')); } catch (e) {}
+    });
+  }
+
+  /* ---------- Enchantements ---------- */
+  function viewEnchantements() {
+    var all = B.enchantements || [];
+    var list = all.filter(function (e) { return state.edition === 'java' || !e.javaOnly; });
+    app.innerHTML = pageHead(catOf('enchantements'),
+      'Cherchez un enchantement pour voir son effet, son niveau maximum, les objets concernés et où l’obtenir.',
+      '<p class="counter">' + list.length + ' enchantements — édition ' + (state.edition === 'java' ? 'Java' : 'Bedrock') + '</p>') +
+      searchBox('q', 'Rechercher un enchantement…') + '<div class="rows" id="list"></div>';
+    function draw(q) {
+      var nq = norm(q);
+      var rows = list.filter(function (e) {
+        return !nq || norm(e.name + ' ' + val(e.items) + ' ' + val(e.effect)).indexOf(nq) >= 0;
+      });
+      document.getElementById('list').innerHTML = rows.length ? rows.map(function (e) {
+        return '<article class="row">' + imgTag(e.img, '', 72) + '<div class="row-body">' +
+          '<h3 class="row-title">' + esc(e.name) + (e.maxLevel ? ' <span class="green">Niv. max ' + esc(e.maxLevel) + '</span>' : '') + '</h3>' +
+          (e.effect ? '<p>' + esc(val(e.effect)) + '</p>' : '') +
+          (e.items ? '<p><strong>Objets :</strong> ' + esc(val(e.items)) + '</p>' : '') +
+          (e.source ? '<p><strong>Où l’obtenir :</strong> ' + esc(val(e.source)) + '</p>' : '') +
+          (e.incompatible && val(e.incompatible) ? '<p><strong>Incompatible avec :</strong> ' + esc(val(e.incompatible)) + '</p>' : '') +
+          (e.javaOnly ? '<span class="tag">Java uniquement</span>' : '') +
+          '</div></article>';
+      }).join('') : '<div class="empty">Aucun enchantement ne correspond à cette recherche.</div>';
+    }
+    draw('');
+    bindSearch('q', draw);
+  }
+
+  /* ---------- Potions ---------- */
+  function viewPotions() {
+    var list = B.potions || [];
+    app.innerHTML = pageHead(catOf('potions'),
+      'Chaque potion, son effet, sa durée et les ingrédients à mettre dans l’alambic.') +
+      searchBox('q', 'Rechercher une potion…') + '<div class="rows" id="list"></div>';
+    function draw(q) {
+      var nq = norm(q);
+      var rows = list.filter(function (p) {
+        return !nq || norm(p.name + ' ' + val(p.effect) + ' ' + val(p.ingredients)).indexOf(nq) >= 0;
+      });
+      document.getElementById('list').innerHTML = rows.length ? rows.map(function (p) {
+        return '<article class="row">' + imgTag(p.img, '', 72) + '<div class="row-body">' +
+          '<h3 class="row-title">' + esc(p.name) + '</h3>' +
+          (p.effect ? '<p>' + esc(val(p.effect)) + '</p>' : '') +
+          (p.duration ? '<p><strong>Durée :</strong> ' + esc(val(p.duration)) + '</p>' : '') +
+          (p.ingredients ? '<p><strong>Ingrédients :</strong> ' + esc(val(p.ingredients)) + '</p>' : '') +
+          '</div></article>';
+      }).join('') : '<div class="empty">Aucune potion ne correspond à cette recherche.</div>';
+    }
+    draw('');
+    bindSearch('q', draw);
+  }
+
+  /* ---------- Bestiaire ---------- */
+  var CHAPTERS = [
+    ['monstres', 'Monstres'], ['animaux', 'Animaux'], ['pnj', 'PNJ'],
+    ['aquatiques', 'Aquatiques'], ['nether', 'Nether'], ['boss', 'End & Boss']
+  ];
+  function dangerHtml(d) {
+    if (d == null || d === '') return '';
+    var n = typeof d === 'number' ? d : parseInt(d, 10);
+    if (isNaN(n)) return '<p><strong>Danger :</strong> ' + esc(d) + '</p>';
+    var dots = '<span class="danger-dots" aria-hidden="true">';
+    for (var i = 1; i <= 5; i++) dots += '<i class="' + (i <= n ? 'on' : '') + '"></i>';
+    return '<p><strong>Danger :</strong> ' + n + '/5' + dots + '</p>';
+  }
+  function viewBestiaire() {
+    var list = B.bestiaire || [];
+    app.innerHTML = pageHead(catOf('bestiaire'),
+      'Vie en cœurs, niveau de danger, butin et conseil pour chaque créature.') +
+      '<div class="tabs" id="tabs">' + CHAPTERS.map(function (c) {
+        return '<button type="button" data-ch="' + c[0] + '" class="' + (state.bestiaireChapter === c[0] ? 'on' : '') + '">' + c[1] + '</button>';
+      }).join('') + '</div>' +
+      searchBox('q', 'Rechercher une créature…') + '<div class="rows" id="list"></div>';
+    var query = '';
+    function draw() {
+      var nq = norm(query);
+      var rows = list.filter(function (m) {
+        return m.chapter === state.bestiaireChapter &&
+          (!nq || norm(m.name + ' ' + val(m.loot) + ' ' + val(m.tip)).indexOf(nq) >= 0);
+      });
+      document.getElementById('list').innerHTML = rows.length ? rows.map(function (m) {
+        return '<article class="row">' + imgTag(m.img, '', 72) + '<div class="row-body">' +
+          '<h3 class="row-title">' + esc(m.name) + '</h3>' +
+          (m.hp != null ? heartsHtml(m.hp) + '<p><strong>Vie :</strong> ' + esc(m.hp) + ' PV (' + (m.hp / 2) + ' cœurs)</p>' : '') +
+          dangerHtml(m.danger) +
+          (m.loot ? '<p><strong>Butin :</strong> ' + esc(val(m.loot)) + '</p>' : '') +
+          (m.tip ? '<p><strong>Conseil :</strong> ' + esc(val(m.tip)) + '</p>' : '') +
+          (m.note ? '<p>' + esc(val(m.note)) + '</p>' : '') +
+          '</div></article>';
+      }).join('') : '<div class="empty">Aucune créature dans ce chapitre pour cette recherche.</div>';
+    }
+    document.getElementById('tabs').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-ch]');
+      if (!b) return;
+      state.bestiaireChapter = b.getAttribute('data-ch');
+      document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      draw();
+    });
+    bindSearch('q', function (q) { query = q; draw(); });
+    draw();
+  }
+
+  /* ---------- Armure / Armes ---------- */
+  function craftHtml(piece, ingredients) {
+    if (!piece.grid || piece.grid.length !== 9) {
+      return '<div class="craft-wrap"><p class="craft-label">Fabrication</p>' +
+        '<div class="no-craft">Pas de craft direct sur la table de craft' +
+        (piece.note ? ' : ' + esc(val(piece.note)) : '.') + '</div></div>';
+    }
+    var cells = piece.grid.map(function (id) {
+      if (!id) return '<div class="craft-cell"></div>';
+      var ing = ingredients[id] || {};
+      return '<div class="craft-cell" title="' + esc(ing.name || id) + '">' + imgTag(ing.img, '', 44) + '</div>';
+    }).join('');
+    return '<div class="craft-wrap"><p class="craft-label">Table de craft</p><div class="craft-grid">' + cells + '</div></div>';
+  }
+  function pieceHtml(piece, ingredients) {
+    var stats = '';
+    if (piece.protection != null && piece.protection !== '') stats += '<span>Protection <strong>' + esc(piece.protection) + '</strong></span>';
+    if (piece.damage != null && piece.damage !== '') stats += '<span>Dégâts <strong>' + esc(piece.damage) + '</strong></span>';
+    if (piece.durability != null && piece.durability !== '') stats += '<span>Durabilité <strong>' + esc(piece.durability) + '</strong></span>';
+    return '<article class="piece"><div class="piece-info">' + imgTag(piece.img, '', 84) +
+      '<h3 class="row-title">' + esc(piece.name) + '</h3>' +
+      (stats ? '<div class="stats">' + stats + '</div>' : '') +
+      (piece.note && piece.grid ? '<p class="muted">' + esc(val(piece.note)) + '</p>' : '') +
+      '</div>' + craftHtml(piece, ingredients) + '</article>';
+  }
+  function viewArmure() {
+    var A = B.armure || {};
+    var materials = A.materials || [], pieces = A.pieces || [], extras = A.extras || [], ingredients = A.ingredients || {};
+    if (!state.material || !materials.some(function (m) { return m.id === state.material; })) {
+      state.material = materials.length ? materials[0].id : null;
+    }
+    app.innerHTML = pageHead(catOf('armure'),
+      'Choisissez une matière pour voir ses pièces d’armure et ses armes, avec le schéma de craft et les statistiques.') +
+      '<div class="materials" id="materials">' + materials.map(function (m) {
+        return '<button type="button" data-mat="' + esc(m.id) + '" class="' + (m.id === state.material ? 'on' : '') + '">' +
+          imgTag(m.img, '', 30) + esc(m.name) + '</button>';
+      }).join('') + '</div><div id="pieces"></div>' +
+      (A.smithingNote ? '<div class="note-box"><strong>Forgeage netherite.</strong> ' + esc(val(A.smithingNote)) + '</div>' : '') +
+      (extras.length ? '<h2>Équipement spécial</h2><div id="extras">' +
+        extras.map(function (p) { return pieceHtml(p, ingredients); }).join('') + '</div>' : '');
+    function draw() {
+      var rows = pieces.filter(function (p) { return p.material === state.material; });
+      document.getElementById('pieces').innerHTML = rows.length
+        ? rows.map(function (p) { return pieceHtml(p, ingredients); }).join('')
+        : '<div class="empty">Aucune pièce pour cette matière.</div>';
+    }
+    document.getElementById('materials').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-mat]');
+      if (!b) return;
+      state.material = b.getAttribute('data-mat');
+      document.querySelectorAll('#materials button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      draw();
+    });
+    draw();
+  }
+
+  /* ---------- Survie ---------- */
+  function stepsHtml(checkedSet, prefix) {
+    return (B.survie || []).map(function (ch, ci) {
+      var steps = ch.steps || [];
+      var doneCh = steps.filter(function (s) { return checkedSet.has(s.id); }).length;
+      return '<section class="chapter"><div class="chapter-head"><h2>Chapitre ' + (ci + 1) + ' — ' + esc(ch.title) + '</h2>' +
+        '<span class="counter">' + doneCh + '/' + steps.length + '</span></div>' +
+        steps.map(function (s) {
+          var on = checkedSet.has(s.id);
+          return '<label class="step' + (on ? ' done' : '') + '" id="' + prefix + esc(s.id) + '">' +
+            '<input type="checkbox" data-step="' + esc(s.id) + '"' + (on ? ' checked' : '') + '>' +
+            '<span class="box"></span><span><span class="step-title">' + esc(s.title) + '</span>' +
+            (s.tip ? '<span class="step-tip">' + esc(val(s.tip)) + '</span>' : '') + '</span></label>';
+        }).join('') + '</section>';
+    }).join('');
+  }
+  function viewSurvie() {
+    var done = doneCount(), total = totalSteps();
+    app.innerHTML = pageHead(catOf('survie'),
+      'Cochez chaque étape accomplie. Votre progression est gardée sur cet appareil' +
+      (state.user ? ' et sur votre compte.' : ' — connectez-vous pour la retrouver partout.'),
+      '<div class="progress-line"><span class="counter" id="survie-counter">' + done + '/' + total + ' étapes</span>' +
+      '<div class="xp-bar"><div class="xp-fill" id="survie-fill" style="width:' + (total ? done / total * 100 : 0) + '%"></div></div>' +
+      '<span class="counter" id="survie-level">Niveau ' + level() + '</span></div>') +
+      '<div id="steps">' + stepsHtml(state.progress, 'step-') + '</div>';
+    document.getElementById('steps').addEventListener('change', function (ev) {
+      var cb = ev.target.closest('input[data-step]');
+      if (!cb) return;
+      if (cb.checked) state.progress.add(cb.getAttribute('data-step'));
+      else state.progress.delete(cb.getAttribute('data-step'));
+      cb.closest('.step').classList.toggle('done', cb.checked);
+      saveProgress();
+      var d = doneCount(), t = totalSteps();
+      document.getElementById('survie-counter').textContent = d + '/' + t + ' étapes';
+      document.getElementById('survie-fill').style.width = (t ? d / t * 100 : 0) + '%';
+      document.getElementById('survie-level').textContent = 'Niveau ' + level();
+      var chapter = cb.closest('.chapter');
+      if (chapter) {
+        var boxes = chapter.querySelectorAll('input[data-step]');
+        var on = chapter.querySelectorAll('input[data-step]:checked').length;
+        chapter.querySelector('.counter').textContent = on + '/' + boxes.length;
+      }
+      if (d === t && t) toast('Parcours de survie terminé, félicitations !');
+    });
+    var focus = null;
+    try { focus = sessionStorage.getItem('biblio_focus_step'); sessionStorage.removeItem('biblio_focus_step'); } catch (e) {}
+    if (focus) {
+      var el = document.getElementById('step-' + focus);
+      if (el) {
+        el.classList.add('highlight');
+        setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+      }
+    }
+  }
+
+  /* ---------- Minerais ---------- */
+  function viewMinerais() {
+    var list = B.minerais || [];
+    app.innerHTML = pageHead(catOf('minerais'),
+      'La couche Y indique la hauteur : plus elle est basse, plus on creuse profond. Visez la hauteur conseillée.') +
+      searchBox('q', 'Rechercher un minerai…') + '<div class="rows" id="list"></div>';
+    function draw(q) {
+      var nq = norm(q);
+      var rows = list.filter(function (m) { return !nq || norm(m.name).indexOf(nq) >= 0; });
+      document.getElementById('list').innerHTML = rows.length ? rows.map(function (m) {
+        return '<article class="row">' + imgTag(m.img, '', 72) + '<div class="row-body">' +
+          '<h3 class="row-title">' + esc(m.name) + '</h3>' +
+          (m.y ? '<p><strong>Couches :</strong> <span class="ore-y">Y ' + esc(val(m.y)) + '</span></p>' : '') +
+          (m.bestY != null && m.bestY !== '' ? '<p><strong>Hauteur conseillée :</strong> <span class="ore-y">Y ' + esc(val(m.bestY)) + '</span></p>' : '') +
+          (m.tool ? '<p><strong>Pioche :</strong> ' + esc(val(m.tool)) + '</p>' : '') +
+          (m.tip ? '<p>' + esc(val(m.tip)) + '</p>' : '') +
+          '</div></article>';
+      }).join('') : '<div class="empty">Aucun minerai ne correspond à cette recherche.</div>';
+    }
+    draw('');
+    bindSearch('q', draw);
+  }
+
+  /* ---------- Redstone & Farms ---------- */
+  function stepsList(steps) {
+    if (!steps || !steps.length) return '';
+    return '<ol>' + steps.map(function (s) { return '<li>' + esc(val(s)) + '</li>'; }).join('') + '</ol>';
+  }
+  function viewRedstone() {
+    var R = B.redstone || {};
+    var components = R.components || [], circuits = R.circuits || [];
+    app.innerHTML = pageHead(catOf('redstone'),
+      'La poudre de redstone relie les composants entre eux, comme un fil électrique. Commencez par les composants, puis reproduisez un circuit.') +
+      '<h2>Composants</h2><div class="rows">' + (components.length ? components.map(function (c) {
+        return '<article class="row">' + imgTag(c.img, '', 72) + '<div class="row-body">' +
+          '<h3 class="row-title">' + esc(c.name) + '</h3>' +
+          (c.use ? '<p>' + esc(val(c.use)) + '</p>' : '') + '</div></article>';
+      }).join('') : '<div class="empty">Composants à venir.</div>') + '</div>' +
+      '<h2>Circuits à reproduire</h2><div class="rows">' + (circuits.length ? circuits.map(function (c) {
+        return '<article class="row">' + imgTag(c.img, '', 72) + '<div class="row-body">' +
+          '<h3 class="row-title">' + esc(c.name) + '</h3>' +
+          (c.level ? '<span class="tag">' + esc(val(c.level)) + '</span>' : '') +
+          (c.materials ? '<p><strong>Matériaux :</strong> ' + esc(val(c.materials)) + '</p>' : '') +
+          stepsList(c.steps) + '</div></article>';
+      }).join('') : '<div class="empty">Circuits à venir.</div>') + '</div>';
+  }
+  function viewFarms() {
+    var farms = (B.redstone && B.redstone.farms) || [];
+    app.innerHTML = pageHead(catOf('farms'),
+      'Des fermes simples à construire : récoltes et ressources en classique, niveaux d’expérience en farm à XP.') +
+      '<div class="tabs" id="tabs">' +
+      [['toutes', 'Toutes'], ['classique', 'Classiques'], ['xp', 'Farm à XP']].map(function (t) {
+        return '<button type="button" data-type="' + t[0] + '" class="' + (state.farmType === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
+      }).join('') + '</div><div class="rows" id="list"></div>';
+    function draw() {
+      var rows = farms.filter(function (f) { return state.farmType === 'toutes' || f.type === state.farmType; });
+      document.getElementById('list').innerHTML = rows.length ? rows.map(function (f) {
+        return '<article class="row">' + imgTag(f.img, '', 72) + '<div class="row-body">' +
+          '<h3 class="row-title">' + esc(f.name) + '</h3>' +
+          '<span class="tag">' + (f.type === 'xp' ? 'Farm à XP' : 'Classique') + '</span>' +
+          (f.yield ? '<p><strong>Rendement :</strong> ' + esc(val(f.yield)) + '</p>' : '') +
+          (f.materials ? '<p><strong>Matériaux :</strong> ' + esc(val(f.materials)) + '</p>' : '') +
+          stepsList(f.steps) + '</div></article>';
+      }).join('') : '<div class="empty">Aucune ferme dans cette catégorie.</div>';
+    }
+    document.getElementById('tabs').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-type]');
+      if (!b) return;
+      state.farmType = b.getAttribute('data-type');
+      document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      draw();
+    });
+    draw();
+  }
+
+  /* ---------- Update ---------- */
+  function viewUpdate() {
+    var u = B.update || {};
+    app.innerHTML = pageHead(catOf('update'), 'Les nouveautés de la dernière mise à jour de Minecraft.') +
+      (u.version || u.title
+        ? '<p class="counter">' + esc(val(u.version)) + (u.date ? ' — ' + esc(fmtDate(u.date) || val(u.date)) : '') + '</p>' +
+          (u.title ? '<h2>' + esc(val(u.title)) + '</h2>' : '') +
+          (u.summary ? '<p class="muted">' + esc(val(u.summary)) + '</p>' : '') +
+          (u.features && u.features.length
+            ? '<h2>Nouveautés</h2><div class="rows">' + u.features.map(function (f) {
+                return '<div class="row"><div class="row-body"><p>' + esc(val(f)) + '</p></div></div>';
+              }).join('') + '</div>' : '') +
+          (u.sourceUrl ? '<p style="margin-top:22px"><a class="btn" href="' + esc(u.sourceUrl) + '" target="_blank" rel="noopener">Source officielle &gt;</a></p>' : '')
+        : '<div class="empty">Informations de mise à jour à venir.</div>');
+  }
+
+  /* ---------- Compte ---------- */
+  function afterAuth(user) {
+    state.user = user;
+    reflectUser();
+    return syncFromAccount().then(function () { render(); });
+  }
+  function syncFromAccount() {
+    if (!state.user) return Promise.resolve();
+    return api('/api/state').then(function (r) {
+      if (!r.ok) return;
+      var data = (r.data && r.data.data) || {};
+      var server = Array.isArray(data.progress) ? data.progress : [];
+      var before = state.progress.size;
+      server.forEach(function (id) { state.progress.add(id); }); /* fusion sans perte : union */
+      if (!state.editionChosen && (data.edition === 'java' || data.edition === 'bedrock')) {
+        state.edition = data.edition;
+        lsSet('biblio_edition', state.edition);
+        reflectEdition();
+      }
+      lsSet('biblio_progress', Array.from(state.progress));
+      updateSideProgress();
+      if (state.progress.size !== before || server.length !== state.progress.size) saveProgress();
+    });
+  }
+  function authForm(mode) {
+    return '<form class="form" id="auth-form" novalidate>' +
+      '<div class="field"><label for="auth-user">Pseudo</label>' +
+      '<input id="auth-user" name="username" autocomplete="username" maxlength="20" required></div>' +
+      '<div class="field"><label for="auth-pin">Code PIN (4 à 6 chiffres)</label>' +
+      '<input id="auth-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="' +
+      (mode === 'register' ? 'new-password' : 'current-password') + '" required></div>' +
+      '<p class="form-error" id="auth-error" hidden></p>' +
+      '<button class="btn solid" type="submit">' + (mode === 'register' ? 'Créer mon compte' : 'Se connecter') + '</button>' +
+      '</form>';
+  }
+  function viewCompte() {
+    var head = '<div class="page-head">' + imgTag('img/categories/compte.png', 'cat-img', 84) +
+      '<h1>Mon compte</h1><p>Un compte garde votre progression de survie et vous ouvre l’espace collaboratif et les avis.</p></div>';
+    if (!state.user) {
+      app.innerHTML = head + '<div class="auth-grid"><div>' +
+        '<div class="tabs" id="auth-tabs">' +
+        '<button type="button" data-mode="login" class="on">Connexion</button>' +
+        '<button type="button" data-mode="register">Inscription</button></div>' +
+        '<div id="auth-zone">' + authForm('login') + '</div></div>' +
+        '<div><p class="auth-sep">Ou avec Discord</p>' +
+        '<a class="btn-discord" href="/api/auth/discord/start">Continuer avec Discord</a>' +
+        '<p class="small" style="margin-top:14px">La connexion Discord crée votre compte automatiquement si besoin. ' +
+        'Vous pourrez ensuite définir un code PIN pour vous connecter aussi sans Discord.</p></div></div>';
+      var mode = 'login';
+      function bindForm() {
+        document.getElementById('auth-form').addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var username = document.getElementById('auth-user').value.trim();
+          var pin = document.getElementById('auth-pin').value.trim();
+          var err = document.getElementById('auth-error');
+          err.hidden = true;
+          if (!username || !/^\d{4,6}$/.test(pin)) {
+            err.textContent = 'Indiquez un pseudo et un code PIN de 4 à 6 chiffres.';
+            err.hidden = false; return;
+          }
+          var btn = ev.target.querySelector('button[type=submit]');
+          btn.disabled = true;
+          api(mode === 'register' ? '/api/register' : '/api/login', { method: 'POST', body: { username: username, pin: pin } })
+            .then(function (r) {
+              btn.disabled = false;
+              if (!r.ok) {
+                err.textContent = r.status === 0
+                  ? 'Service de compte indisponible pour le moment. Le guide reste utilisable en invité.'
+                  : errMsg(r.data, mode === 'register' ? 'Inscription impossible.' : 'Connexion impossible.');
+                err.hidden = false; return;
+              }
+              return api('/api/me').then(function (me) {
+                toast(mode === 'register' ? 'Compte créé, bienvenue !' : 'Bon retour !');
+                return afterAuth((me.data && me.data.user) || r.data.user || { username: username });
+              });
+            });
+        });
+      }
+      bindForm();
+      document.getElementById('auth-tabs').addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-mode]');
+        if (!b) return;
+        mode = b.getAttribute('data-mode');
+        document.querySelectorAll('#auth-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        document.getElementById('auth-zone').innerHTML = authForm(mode);
+        bindForm();
+      });
+      return;
+    }
+    var u = state.user;
+    var discordLine = u.hasDiscord
+      ? '<p><strong>Discord lié :</strong> ' + esc(u.discordUsername || '') +
+        (u.discordHandle ? ' <span class="muted">(@' + esc(u.discordHandle) + ')</span>' : '') + '</p>'
+      : '<p class="muted">Aucun compte Discord lié.</p><p><a class="btn-discord" href="/api/auth/discord/start">Lier mon compte Discord</a></p>';
+    app.innerHTML = head +
+      '<div class="account-card"><div class="account-head">' +
+      (u.discordAvatar ? '<img src="' + esc(u.discordAvatar) + '" alt="" onerror="this.style.display=\'none\'">' : imgTag('img/categories/compte.png', '', 56)) +
+      '<div><h2 style="margin:0">' + esc(u.username) + '</h2>' +
+      '<p class="small" style="margin:4px 0 0">Survie : ' + doneCount() + '/' + totalSteps() + ' étapes — Niveau ' + level() +
+      ' — Édition ' + (state.edition === 'java' ? 'Java' : 'Bedrock') + '</p></div></div>' +
+      discordLine +
+      '<div class="btn-row"><button class="btn" id="logout" type="button">Se déconnecter</button></div></div>' +
+      '<h2>' + (u.pinSet ? 'Changer mon code PIN' : 'Définir un code PIN') + '</h2>' +
+      '<form class="form" id="pin-form" novalidate>' +
+      (u.pinSet ? '<div class="field"><label for="pin-current">Code PIN actuel</label>' +
+        '<input id="pin-current" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>' : '') +
+      '<div class="field"><label for="pin-new">Nouveau code PIN (4 à 6 chiffres)</label>' +
+      '<input id="pin-new" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>' +
+      '<p class="form-error" id="pin-error" hidden></p><p class="form-ok" id="pin-ok" hidden></p>' +
+      '<button class="btn" type="submit">Enregistrer le code PIN</button></form>' +
+      '<div class="danger-zone"><h2 style="margin-top:0">Supprimer mon compte</h2>' +
+      '<p class="muted">Cette action est définitive : compte, progression et avis seront effacés, et vos mondes collaboratifs supprimés.</p>' +
+      '<form class="form" id="delete-form" novalidate>' +
+      (u.pinSet ? '<div class="field"><label for="delete-pin">Votre code PIN pour confirmer</label>' +
+        '<input id="delete-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>'
+        : '<div class="field"><label><input type="checkbox" id="delete-confirm" style="width:auto"> Je confirme la suppression définitive de mon compte.</label></div>') +
+      '<p class="form-error" id="delete-error" hidden></p>' +
+      '<button class="btn danger" type="submit">Supprimer définitivement</button></form></div>';
+
+    document.getElementById('logout').addEventListener('click', function () {
+      api('/api/logout', { method: 'POST' }).then(function () {
+        state.user = null; reflectUser(); toast('Vous êtes déconnecté.'); render();
+      });
+    });
+    document.getElementById('pin-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById('pin-error'), ok = document.getElementById('pin-ok');
+      err.hidden = true; ok.hidden = true;
+      var newPin = document.getElementById('pin-new').value.trim();
+      var currentPin = u.pinSet ? document.getElementById('pin-current').value.trim() : '';
+      if (!/^\d{4,6}$/.test(newPin) || (u.pinSet && !/^\d{4,6}$/.test(currentPin))) {
+        err.textContent = 'Le code PIN doit contenir 4 à 6 chiffres.'; err.hidden = false; return;
+      }
+      api('/api/change-pin', { method: 'POST', body: { currentPin: currentPin || undefined, newPin: newPin } }).then(function (r) {
+        if (!r.ok) { err.textContent = errMsg(r.data, 'Changement impossible.'); err.hidden = false; return; }
+        state.user.pinSet = true;
+        ok.textContent = 'Code PIN enregistré.'; ok.hidden = false;
+        ev.target.reset();
+      });
+    });
+    document.getElementById('delete-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById('delete-error');
+      err.hidden = true;
+      var body;
+      if (u.pinSet) {
+        var pin = document.getElementById('delete-pin').value.trim();
+        if (!/^\d{4,6}$/.test(pin)) { err.textContent = 'Indiquez votre code PIN.'; err.hidden = false; return; }
+        body = { pin: pin };
+      } else {
+        if (!document.getElementById('delete-confirm').checked) {
+          err.textContent = 'Cochez la case de confirmation.'; err.hidden = false; return;
+        }
+        body = { confirm: true };
+      }
+      if (!window.confirm('Supprimer définitivement votre compte ?')) return;
+      api('/api/delete-account', { method: 'POST', body: body }).then(function (r) {
+        if (!r.ok) { err.textContent = errMsg(r.data, 'Suppression impossible.'); err.hidden = false; return; }
+        state.user = null; reflectUser();
+        toast('Compte supprimé.');
+        location.hash = '#/';
+        render();
+      });
+    });
+  }
+
+  /* ---------- Avis ---------- */
+  function viewAvis() {
+    app.innerHTML = '<div class="page-head">' + imgTag('img/categories/avis.png', 'cat-img', 84) +
+      '<h1>Avis</h1><p>Ce que les lecteurs pensent de La Bibliothèque.</p><div id="avis-head"></div></div>' +
+      '<div id="avis-form-zone"></div><div id="avis-list"><p class="muted">Chargement des avis…</p></div>';
+    api('/api/reviews').then(function (r) {
+      var listEl = document.getElementById('avis-list');
+      if (!listEl) return;
+      if (!r.ok) {
+        drawReviewForm(null);
+        listEl.innerHTML = '<div class="empty">Les avis sont indisponibles pour le moment.</div>';
+        return;
+      }
+      var data = r.data || {};
+      var reviews = data.reviews || [];
+      var mine = reviews.filter(function (x) { return x.mine; })[0];
+      document.getElementById('avis-head').innerHTML = data.count
+        ? '<p>' + starsHtml(data.average || 0) + ' <strong>' + Number(data.average || 0).toFixed(1).replace('.', ',') + '/5</strong> ' +
+          '<span class="muted">(' + data.count + ' avis)</span></p>'
+        : '<p class="muted">Pas encore d’avis : soyez le premier.</p>';
+      drawReviewForm(mine);
+      listEl.innerHTML = reviews.length ? reviews.map(function (rev) {
+        return '<article class="review" data-id="' + esc(rev.id) + '">' +
+          '<div class="review-head"><span class="who">' + esc(rev.username) + '</span>' + starsHtml(rev.rating) +
+          '<span class="when">' + esc(fmtDate(rev.updatedAt || rev.createdAt)) + '</span>' +
+          (rev.hidden ? '<span class="badge-hidden">Masqué</span>' : '') +
+          (rev.reports && data.isAdmin ? '<span class="small">' + rev.reports + ' signalement(s)</span>' : '') + '</div>' +
+          (rev.comment ? '<p class="muted">' + esc(rev.comment) + '</p>' : '') +
+          '<div class="review-actions">' +
+          (rev.mine ? '<button type="button" data-act="edit">Modifier</button><button type="button" data-act="delete-mine">Supprimer</button>' : '') +
+          (!rev.mine && state.user ? '<button type="button" data-act="report">Signaler</button>' : '') +
+          (data.isAdmin && rev.hidden ? '<button type="button" data-act="restore">Restaurer</button>' : '') +
+          (data.isAdmin && !rev.mine ? '<button type="button" data-act="delete-admin">Supprimer (admin)</button>' : '') +
+          '</div></article>';
+      }).join('') : '<div class="empty">Aucun avis pour le moment.</div>';
+      listEl.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-act]');
+        if (!b) return;
+        var id = b.closest('.review').getAttribute('data-id');
+        var act = b.getAttribute('data-act');
+        if (act === 'edit') {
+          var zone = document.getElementById('avis-form-zone');
+          zone.scrollIntoView({ behavior: 'smooth' });
+          var ta = document.getElementById('review-comment');
+          if (ta) ta.focus();
+          return;
+        }
+        var req = null;
+        if (act === 'delete-mine') {
+          if (!window.confirm('Supprimer votre avis ?')) return;
+          req = api('/api/reviews', { method: 'DELETE' });
+        } else if (act === 'report') {
+          req = api('/api/reviews/' + encodeURIComponent(id) + '/report', { method: 'POST', body: {} });
+        } else if (act === 'restore') {
+          req = api('/api/reviews/' + encodeURIComponent(id) + '/restore', { method: 'POST', body: {} });
+        } else if (act === 'delete-admin') {
+          if (!window.confirm('Supprimer cet avis ?')) return;
+          req = api('/api/reviews/' + encodeURIComponent(id), { method: 'DELETE' });
+        }
+        if (req) req.then(function (res) {
+          if (!res.ok) { toast(errMsg(res.data), true); return; }
+          toast(act === 'report' ? 'Merci, avis signalé.' : 'C’est fait.');
+          viewAvis();
+        });
+      });
+    });
+    function drawReviewForm(mine) {
+      var zone = document.getElementById('avis-form-zone');
+      if (!zone) return;
+      if (!state.user) {
+        zone.innerHTML = loginPrompt('Connectez-vous pour laisser un avis.');
+        return;
+      }
+      state.reviewRating = mine ? mine.rating : 0;
+      zone.innerHTML = '<h2>' + (mine ? 'Votre avis' : 'Laisser un avis') + '</h2>' +
+        '<form class="form" id="review-form" novalidate>' +
+        '<div class="star-input" id="star-input" role="radiogroup" aria-label="Note de 1 à 5 étoiles">' +
+        [1, 2, 3, 4, 5].map(function (n) {
+          return '<button type="button" data-star="' + n + '" aria-label="' + n + ' étoile' + (n > 1 ? 's' : '') + '">' +
+            '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z" stroke="#56be3c" stroke-width="1.4"/></svg></button>';
+        }).join('') + '</div>' +
+        '<div class="field"><label for="review-comment">Votre commentaire (optionnel)</label>' +
+        '<textarea id="review-comment" maxlength="1000">' + esc(mine ? mine.comment || '' : '') + '</textarea></div>' +
+        '<p class="form-error" id="review-error" hidden></p>' +
+        '<button class="btn solid" type="submit">' + (mine ? 'Mettre à jour mon avis' : 'Publier mon avis') + '</button></form>';
+      function paintStars() {
+        document.querySelectorAll('#star-input button').forEach(function (b) {
+          var on = Number(b.getAttribute('data-star')) <= state.reviewRating;
+          b.querySelector('path').setAttribute('fill', on ? '#56be3c' : 'none');
+        });
+      }
+      paintStars();
+      document.getElementById('star-input').addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-star]');
+        if (!b) return;
+        state.reviewRating = Number(b.getAttribute('data-star'));
+        paintStars();
+      });
+      document.getElementById('review-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var err = document.getElementById('review-error');
+        err.hidden = true;
+        if (!state.reviewRating) { err.textContent = 'Choisissez une note de 1 à 5 étoiles.'; err.hidden = false; return; }
+        var body = { rating: state.reviewRating, comment: document.getElementById('review-comment').value.trim() };
+        api('/api/reviews', { method: mine ? 'PUT' : 'POST', body: body }).then(function (r) {
+          if (!r.ok) { err.textContent = errMsg(r.data, 'Publication impossible.'); err.hidden = false; return; }
+          toast('Merci pour votre avis !');
+          viewAvis();
+        });
+      });
+    }
+  }
+
+  /* ---------- Espace collaboratif ---------- */
+  function platformLabel(p) { return p === 'ps5' ? 'PS5' : 'PC'; }
+  function viewCollab() {
+    var head = pageHead(catOf('collaboratif'),
+      'Créez un monde avec vos amis : la progression de survie se coche en commun, avec des notes et une discussion.');
+    if (!state.user) {
+      app.innerHTML = head + loginPrompt('Connectez-vous pour créer ou rejoindre un monde collaboratif.');
+      return;
+    }
+    app.innerHTML = head + '<div id="worlds"><p class="muted">Chargement de vos mondes…</p></div>' +
+      '<div class="two-col"><div><h2>Créer un monde</h2>' +
+      '<form class="form" id="create-world" novalidate>' +
+      '<div class="field"><label for="world-name">Nom du monde</label><input id="world-name" maxlength="40" required></div>' +
+      '<div class="field"><label for="world-platform">Plateforme</label><select id="world-platform">' +
+      '<option value="ps5">PS5 — 4 membres maximum</option><option value="pc">PC — 16 membres maximum</option></select></div>' +
+      '<p class="form-error" id="create-error" hidden></p>' +
+      '<button class="btn solid" type="submit">Créer le monde</button></form></div>' +
+      '<div><h2>Rejoindre un monde</h2>' +
+      '<form class="form" id="join-code" novalidate>' +
+      '<div class="field"><label for="join-code-input">Code d’invitation</label><input id="join-code-input" maxlength="16" autocomplete="off"></div>' +
+      '<button class="btn" type="submit">Rejoindre avec le code</button></form>' +
+      '<form class="form" id="join-owner" novalidate style="margin-top:22px">' +
+      '<div class="field"><label for="join-owner-input">Ou pseudo du créateur du monde</label><input id="join-owner-input" maxlength="20" autocomplete="off"></div>' +
+      '<p class="form-error" id="join-error" hidden></p>' +
+      '<button class="btn" type="submit">Rejoindre ce monde</button></form></div></div>';
+    api('/api/collab/worlds').then(function (r) {
+      var el = document.getElementById('worlds');
+      if (!el) return;
+      if (!r.ok) { el.innerHTML = '<div class="empty">Espace collaboratif indisponible pour le moment.</div>'; return; }
+      var worlds = r.data.worlds || r.data || [];
+      el.innerHTML = '<h2>Vos mondes</h2>' + (worlds.length ? '<div class="rows">' + worlds.map(function (w) {
+        return '<a class="world-card" href="#/collaboratif/' + esc(w.id) + '">' +
+          imgTag('img/categories/collaboratif.png', '', 54) +
+          '<span class="grow"><span class="row-title">' + esc(w.name) + '</span><br>' +
+          '<span class="muted">' + platformLabel(w.platform) + ' — ' + esc(w.memberCount != null ? w.memberCount : '?') +
+          '/' + esc(w.maxMembers || (w.platform === 'ps5' ? 4 : 16)) + ' membres' +
+          (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') +
+          (w.role === 'owner' ? ' — vous êtes le créateur' : '') + '</span></span>' +
+          '<span class="arrow" style="font-family:var(--pixel);color:var(--green)">&gt;</span></a>';
+      }).join('') + '</div>' : '<div class="empty">Vous n’avez pas encore de monde. Créez-en un ou rejoignez celui d’un ami.</div>');
+    });
+    document.getElementById('create-world').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var name = document.getElementById('world-name').value.trim();
+      var err = document.getElementById('create-error');
+      err.hidden = true;
+      if (!name) { err.textContent = 'Donnez un nom à votre monde.'; err.hidden = false; return; }
+      api('/api/collab/worlds', { method: 'POST', body: { name: name, platform: document.getElementById('world-platform').value } })
+        .then(function (r) {
+          if (!r.ok) { err.textContent = errMsg(r.data, 'Création impossible.'); err.hidden = false; return; }
+          var w = r.data.world || r.data;
+          toast('Monde créé ! Partagez le code d’invitation à vos amis.');
+          if (w && w.id) location.hash = '#/collaboratif/' + w.id; else render();
+        });
+    });
+    function join(body) {
+      var err = document.getElementById('join-error');
+      err.hidden = true;
+      api('/api/collab/join', { method: 'POST', body: body }).then(function (r) {
+        if (!r.ok) { err.textContent = errMsg(r.data, 'Impossible de rejoindre ce monde.'); err.hidden = false; return; }
+        var w = r.data.world || r.data;
+        toast('Bienvenue dans le monde !');
+        if (w && w.id) location.hash = '#/collaboratif/' + w.id; else render();
+      });
+    }
+    document.getElementById('join-code').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var code = document.getElementById('join-code-input').value.trim();
+      if (code) join({ code: code });
+    });
+    document.getElementById('join-owner').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var owner = document.getElementById('join-owner-input').value.trim();
+      if (owner) join({ owner: owner });
+    });
+  }
+
+  function viewWorld(id) {
+    if (!state.user) {
+      app.innerHTML = pageHead(catOf('collaboratif'), '') +
+        loginPrompt('Connectez-vous pour ouvrir ce monde collaboratif.');
+      return;
+    }
+    app.innerHTML = '<p class="muted">Chargement du monde…</p>';
+    var base = '/api/collab/worlds/' + encodeURIComponent(id);
+    api(base).then(function (r) {
+      if (!r.ok) {
+        app.innerHTML = '<h1>Monde introuvable</h1><p class="muted">' + esc(errMsg(r.data)) + '</p>' +
+          '<p><a class="btn" href="#/collaboratif">&lt; Retour aux mondes</a></p>';
+        return;
+      }
+      drawWorld(r.data.world || r.data);
+    });
+
+    function drawWorld(w) {
+      var isOwner = w.role === 'owner';
+      var checked = new Set((w.progress && w.progress.checked) || []);
+      var revision = w.progressRevision;
+      var total = totalSteps();
+      app.innerHTML =
+        '<p><a href="#/collaboratif">&lt; Tous mes mondes</a></p>' +
+        '<div class="page-head"><h1>' + esc(w.name) + '</h1>' +
+        '<p>' + platformLabel(w.platform) + ' — ' + esc(w.memberCount) + '/' + esc(w.maxMembers) + ' membres' +
+        (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') + '</p>' +
+        (w.inviteCode ? '<p class="small">Code d’invitation à partager :</p><p><span class="code-box">' + esc(w.inviteCode) + '</span> ' +
+          '<button class="btn small-btn" id="copy-code" type="button">Copier</button></p>' : '') +
+        '</div>' +
+        '<h2>Membres</h2><div id="members">' + (w.members || []).map(function (m) {
+          return '<div class="member"><span class="grow"><strong>' + esc(m.username) + '</strong>' +
+            (m.role === 'owner' ? ' <span class="tag">Créateur</span>' : '') + '</span>' +
+            (isOwner && m.role !== 'owner'
+              ? '<button class="btn small-btn danger" type="button" data-kick="' + esc(m.userId) + '">Retirer</button>' : '') +
+            '</div>';
+        }).join('') + '</div>' +
+        '<div class="btn-row">' +
+        (isOwner ? '<button class="btn" id="regen" type="button">Régénérer le code</button>' +
+          '<button class="btn danger" id="delete-world" type="button">Supprimer le monde</button>'
+          : '<button class="btn danger" id="leave" type="button">Quitter le monde</button>') +
+        '</div>' +
+        '<h2>Progression partagée</h2>' +
+        '<div class="progress-line"><span class="counter" id="world-counter">' + checked.size + '/' + total + ' étapes</span>' +
+        '<div class="xp-bar"><div class="xp-fill" id="world-fill" style="width:' + (total ? checked.size / total * 100 : 0) + '%"></div></div></div>' +
+        '<p class="small">Les étapes cochées ici le sont pour tout le monde.</p>' +
+        '<div id="world-steps">' + stepsHtml(checked, 'wstep-') + '</div>' +
+        '<h2>Notes du monde</h2><div id="notes"></div>' +
+        '<form class="form" id="note-form" novalidate style="max-width:640px">' +
+        '<h3 id="note-form-title">Nouvelle note</h3>' +
+        '<div class="field"><label for="note-name">Titre</label><input id="note-name" maxlength="80"></div>' +
+        '<div class="field"><label for="note-text">Texte</label><textarea id="note-text" maxlength="5000"></textarea></div>' +
+        '<p class="form-error" id="note-error" hidden></p>' +
+        '<div class="btn-row"><button class="btn solid" type="submit" id="note-submit">Ajouter la note</button>' +
+        '<button class="btn" type="button" id="note-cancel" hidden>Annuler</button></div></form>' +
+        '<h2>Discussion</h2><div class="chat" id="chat"><p class="muted">Chargement…</p></div>' +
+        '<form class="chat-form" id="chat-form"><input id="chat-input" maxlength="1000" placeholder="Écrire un message…" autocomplete="off">' +
+        '<button class="btn solid" type="submit">Envoyer</button></form>';
+
+      var copyBtn = document.getElementById('copy-code');
+      if (copyBtn) copyBtn.addEventListener('click', function () {
+        var code = w.inviteCode;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(function () { toast('Code copié : ' + code); });
+        } else toast('Code d’invitation : ' + code);
+      });
+      document.getElementById('members').addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-kick]');
+        if (!b) return;
+        if (!window.confirm('Retirer ce membre du monde ?')) return;
+        api(base + '/members/' + encodeURIComponent(b.getAttribute('data-kick')), { method: 'DELETE' }).then(function (r) {
+          if (!r.ok) { toast(errMsg(r.data), true); return; }
+          toast('Membre retiré.'); viewWorld(id);
+        });
+      });
+      var regen = document.getElementById('regen');
+      if (regen) regen.addEventListener('click', function () {
+        if (!window.confirm('Régénérer le code ? L’ancien code ne fonctionnera plus.')) return;
+        api(base + '/regenerate-code', { method: 'POST', body: {} }).then(function (r) {
+          if (!r.ok) { toast(errMsg(r.data), true); return; }
+          toast('Nouveau code généré.'); viewWorld(id);
+        });
+      });
+      var del = document.getElementById('delete-world');
+      if (del) del.addEventListener('click', function () {
+        if (!window.confirm('Supprimer définitivement ce monde, sa progression, ses notes et sa discussion ?')) return;
+        api(base, { method: 'DELETE' }).then(function (r) {
+          if (!r.ok) { toast(errMsg(r.data), true); return; }
+          toast('Monde supprimé.'); location.hash = '#/collaboratif';
+        });
+      });
+      var leave = document.getElementById('leave');
+      if (leave) leave.addEventListener('click', function () {
+        if (!window.confirm('Quitter ce monde ?')) return;
+        api(base + '/leave', { method: 'POST', body: {} }).then(function (r) {
+          if (!r.ok) { toast(errMsg(r.data), true); return; }
+          toast('Vous avez quitté le monde.'); location.hash = '#/collaboratif';
+        });
+      });
+
+      /* Progression partagée */
+      var saving = false;
+      document.getElementById('world-steps').addEventListener('change', function (ev) {
+        var cb = ev.target.closest('input[data-step]');
+        if (!cb) return;
+        if (cb.checked) checked.add(cb.getAttribute('data-step'));
+        else checked.delete(cb.getAttribute('data-step'));
+        cb.closest('.step').classList.toggle('done', cb.checked);
+        document.getElementById('world-counter').textContent = checked.size + '/' + total + ' étapes';
+        document.getElementById('world-fill').style.width = (total ? checked.size / total * 100 : 0) + '%';
+        if (saving) return;
+        saving = true;
+        setTimeout(function () {
+          api(base + '/progress', { method: 'PUT', body: { checked: Array.from(checked), revision: revision } })
+            .then(function (r) {
+              saving = false;
+              if (r.ok) {
+                if (r.data && r.data.progressRevision != null) revision = r.data.progressRevision;
+                else if (r.data && r.data.revision != null) revision = r.data.revision;
+                return;
+              }
+              if (r.status === 409) {
+                toast('Un membre vient de modifier la progression : elle a été rechargée.', true);
+                viewWorld(id);
+              } else toast(errMsg(r.data, 'Progression non enregistrée.'), true);
+            });
+        }, 350);
+      });
+
+      /* Notes */
+      var editing = null; /* {id, revision} */
+      function drawNotes() {
+        var el = document.getElementById('notes');
+        if (!el) return;
+        var notes = w.notes || [];
+        el.innerHTML = notes.length ? '<div class="rows">' + notes.map(function (n) {
+          return '<article class="row"><div class="row-body"><h3 class="row-title">' + esc(n.name) + '</h3>' +
+            '<p class="small">Par ' + esc(n.authorName || '') +
+            (n.updatedByName && n.updatedByName !== n.authorName ? ', modifiée par ' + esc(n.updatedByName) : '') +
+            (n.updatedAt ? ' — ' + esc(fmtDateTime(n.updatedAt)) : '') + '</p>' +
+            '<div class="review-actions"><button type="button" data-note-open="' + esc(n.id) + '">Ouvrir / modifier</button>' +
+            '<button type="button" data-note-delete="' + esc(n.id) + '">Supprimer</button></div>' +
+            '</div></article>';
+        }).join('') + '</div>' : '<div class="empty">Aucune note pour le moment : coordonnées, projets de construction, listes de matériaux…</div>';
+      }
+      drawNotes();
+      document.getElementById('notes').addEventListener('click', function (ev) {
+        var open = ev.target.closest('button[data-note-open]');
+        var delB = ev.target.closest('button[data-note-delete]');
+        if (open) {
+          var nid = open.getAttribute('data-note-open');
+          api(base + '/notes/' + encodeURIComponent(nid)).then(function (r) {
+            if (!r.ok) { toast(errMsg(r.data), true); return; }
+            var n = r.data.note || r.data;
+            editing = { id: nid, revision: n.revision };
+            document.getElementById('note-name').value = n.name || '';
+            document.getElementById('note-text').value = n.text || '';
+            document.getElementById('note-form-title').textContent = 'Modifier la note';
+            document.getElementById('note-submit').textContent = 'Enregistrer';
+            document.getElementById('note-cancel').hidden = false;
+            document.getElementById('note-form').scrollIntoView({ behavior: 'smooth' });
+          });
+        } else if (delB) {
+          if (!window.confirm('Supprimer cette note ?')) return;
+          api(base + '/notes/' + encodeURIComponent(delB.getAttribute('data-note-delete')), { method: 'DELETE' })
+            .then(function (r) {
+              if (!r.ok) { toast(errMsg(r.data), true); return; }
+              toast('Note supprimée.'); viewWorld(id);
+            });
+        }
+      });
+      document.getElementById('note-cancel').addEventListener('click', function () {
+        editing = null;
+        document.getElementById('note-form').reset();
+        document.getElementById('note-form-title').textContent = 'Nouvelle note';
+        document.getElementById('note-submit').textContent = 'Ajouter la note';
+        this.hidden = true;
+      });
+      document.getElementById('note-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var err = document.getElementById('note-error');
+        err.hidden = true;
+        var name = document.getElementById('note-name').value.trim();
+        var text = document.getElementById('note-text').value.trim();
+        if (!name) { err.textContent = 'Donnez un titre à la note.'; err.hidden = false; return; }
+        var req = editing
+          ? api(base + '/notes/' + encodeURIComponent(editing.id), { method: 'PUT', body: { name: name, text: text, revision: editing.revision } })
+          : api(base + '/notes', { method: 'POST', body: { name: name, text: text } });
+        req.then(function (r) {
+          if (!r.ok) {
+            err.textContent = r.status === 409
+              ? 'Un membre vient de modifier cette note : rouvrez-la pour voir la dernière version.'
+              : errMsg(r.data, 'Note non enregistrée.');
+            err.hidden = false; return;
+          }
+          toast(editing ? 'Note mise à jour.' : 'Note ajoutée.');
+          viewWorld(id);
+        });
+      });
+
+      /* Discussion */
+      function drawMessages(messages) {
+        var chat = document.getElementById('chat');
+        if (!chat) return;
+        var atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
+        chat.innerHTML = messages.length ? messages.map(function (m) {
+          return '<div class="msg"><span class="who">' + esc(m.authorName) + '</span>' +
+            '<span class="when">' + esc(fmtDateTime(m.createdAt)) + '</span>' +
+            '<p>' + esc(m.body) + '</p>' +
+            (m.mine ? '<button type="button" data-msg-delete="' + esc(m.id) + '">Supprimer</button>' : '') + '</div>';
+        }).join('') : '<p class="muted">Aucun message : lancez la discussion.</p>';
+        if (atBottom) chat.scrollTop = chat.scrollHeight;
+      }
+      function loadMessages(scroll) {
+        return api(base + '/messages').then(function (r) {
+          if (!document.getElementById('chat')) return;
+          if (r.ok) drawMessages(r.data.messages || []);
+          else if (scroll) document.getElementById('chat').innerHTML = '<p class="muted">Discussion indisponible.</p>';
+        });
+      }
+      loadMessages(true).then(function () {
+        var chat = document.getElementById('chat');
+        if (chat) chat.scrollTop = chat.scrollHeight;
+      });
+      clearInterval(state.chatTimer);
+      state.chatTimer = setInterval(function () { loadMessages(false); }, 15000);
+      document.getElementById('chat').addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-msg-delete]');
+        if (!b) return;
+        api(base + '/messages/' + encodeURIComponent(b.getAttribute('data-msg-delete')), { method: 'DELETE' })
+          .then(function (r) {
+            if (!r.ok) { toast(errMsg(r.data), true); return; }
+            loadMessages(false);
+          });
+      });
+      document.getElementById('chat-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var input = document.getElementById('chat-input');
+        var body = input.value.trim();
+        if (!body) return;
+        input.value = '';
+        api(base + '/messages', { method: 'POST', body: { body: body } }).then(function (r) {
+          if (!r.ok) { toast(errMsg(r.data, 'Message non envoyé.'), true); input.value = body; return; }
+          if (r.data && r.data.messages) drawMessages(r.data.messages);
+          else loadMessages(false);
+          var chat = document.getElementById('chat');
+          if (chat) chat.scrollTop = chat.scrollHeight;
+        });
+      });
+    }
+  }
+
+  /* ---------- Routage ---------- */
+  var ROUTES = {
+    '': viewHome, 'enchantements': viewEnchantements, 'potions': viewPotions,
+    'bestiaire': viewBestiaire, 'armure': viewArmure, 'survie': viewSurvie,
+    'minerais': viewMinerais, 'redstone': viewRedstone, 'farms': viewFarms,
+    'update': viewUpdate, 'collaboratif': viewCollab, 'compte': viewCompte, 'avis': viewAvis
+  };
+  function parseRoute() {
+    var h = location.hash.replace(/^#\/?/, '');
+    var parts = h.split('/');
+    return { name: parts[0] || '', arg: parts[1] ? decodeURIComponent(parts[1]) : null };
+  }
+  function render() {
+    clearInterval(state.chatTimer);
+    var route = parseRoute();
+    closeSidebar();
+    if (route.name === 'collaboratif' && route.arg) {
+      setActive('collaboratif');
+      viewWorld(route.arg);
+    } else if (ROUTES[route.name]) {
+      setActive(route.name);
+      ROUTES[route.name]();
+    } else {
+      setActive('');
+      viewHome();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Initialisation ---------- */
+  buildMenu();
+  reflectEdition();
+  updateSideProgress();
+  document.querySelectorAll('.edition-toggle button').forEach(function (b) {
+    b.addEventListener('click', function () { setEdition(b.getAttribute('data-edition')); });
+  });
+  document.getElementById('menu-btn').addEventListener('click', function () {
+    var sb = document.getElementById('sidebar');
+    var open = sb.classList.toggle('open');
+    document.getElementById('scrim').hidden = !open;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.getElementById('scrim').addEventListener('click', closeSidebar);
+  window.addEventListener('hashchange', render);
+  maybePortal();
+  render();
+  api('/api/me').then(function (r) {
+    state.apiOk = r.status !== 0;
+    if (r.ok && r.data && r.data.user) {
+      state.user = r.data.user;
+      reflectUser();
+      return syncFromAccount().then(function () {
+        var route = parseRoute();
+        if (route.name === 'compte' || route.name === 'collaboratif' || route.name === 'avis' || route.name === '') render();
+        updateSideProgress();
+      });
+    }
+  });
+})();

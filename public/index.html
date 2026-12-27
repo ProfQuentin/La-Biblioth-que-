@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La Bibliothèque — Guide Minecraft</title>
+<meta name="description" content="La Bibliothèque : le guide Minecraft en français. Enchantements, potions, bestiaire, armures et armes, survie, minerais par couche, redstone, farms et espace collaboratif.">
+<meta name="theme-color" content="#1a1a1a">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=20261227">
+</head>
+<body>
+
+<div id="portal" class="portal" hidden aria-hidden="true">
+  <div class="portal-zoom">
+    <div class="portal-frame">
+      <div class="portal-inner"></div>
+      <div class="portal-particles" id="portal-particles"></div>
+    </div>
+  </div>
+  <p class="portal-hint">Touchez pour passer</p>
+</div>
+
+<header class="topbar">
+  <button id="menu-btn" class="hex-btn" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">
+    <span class="hex-btn-lines"><span></span><span></span><span></span></span>
+  </button>
+  <a class="brand" href="#/" aria-label="La Bibliothèque — accueil">
+    <img class="brand-logo" src="img/logo.png" alt="" width="72" height="72" onerror="this.style.display='none'">
+    <span class="brand-title">LA BIBLIOTHÈQUE</span>
+  </a>
+  <a class="account-link" href="#/compte">
+    <img src="img/categories/compte.png" alt="" width="28" height="28" onerror="this.style.display='none'">
+    <span id="account-link-label">Mon compte</span>
+  </a>
+</header>
+
+<div id="scrim" class="scrim" hidden></div>
+
+<nav id="sidebar" class="sidebar" aria-label="Rubriques">
+  <div class="side-progress">
+    <div class="hearts" id="side-hearts" aria-hidden="true"></div>
+    <div class="xp-row">
+      <img src="img/ui/orbe-xp.png" alt="" width="18" height="18" onerror="this.style.display='none'">
+      <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+      <span class="xp-level" id="xp-level">Niv. 0</span>
+    </div>
+    <p class="side-progress-label" id="side-progress-label">Survie : 0/52 étapes</p>
+  </div>
+
+  <ul class="menu" id="menu"></ul>
+
+  <div class="side-bottom">
+    <p class="edition-label">Édition du jeu</p>
+    <div class="edition-toggle" role="group" aria-label="Choisir l'édition du jeu">
+      <button type="button" data-edition="java">JAVA</button>
+      <button type="button" data-edition="bedrock">BEDROCK</button>
+    </div>
+    <ul class="menu menu-secondary">
+      <li><a href="#/avis" data-route="avis"><img src="img/categories/avis.png" alt="" width="26" height="26" onerror="this.style.display='none'"><span>Avis</span></a></li>
+      <li><a href="#/compte" data-route="compte"><img src="img/categories/compte.png" alt="" width="26" height="26" onerror="this.style.display='none'"><span>Mon compte</span></a></li>
+    </ul>
+    <div class="side-legal">
+      <a href="conditions.html">Conditions</a>
+      <a href="confidentialite.html">Confidentialité</a>
+      <a href="sources.html">Sources</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main" class="main">
+  <div id="app" class="app" tabindex="-1"></div>
+  <footer class="footer">
+    <p>© Quentin — La Bibliothèque, site de fan non affilié à Mojang ni Microsoft. Minecraft est une marque de Mojang/Microsoft.</p>
+    <p class="footer-links">
+      <a href="conditions.html">Conditions d'utilisation</a>
+      <a href="confidentialite.html">Politique de confidentialité</a>
+      <a href="sources.html">Sources et crédits</a>
+      <a href="#/avis">Avis</a>
+    </p>
+    <p>Contact : Discord ProfQuentin (@tintin_001)</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/data-enchantements.js?v=20261227"></script>
+<script src="js/data-potions.js?v=20261227"></script>
+<script src="js/data-bestiaire.js?v=20261227"></script>
+<script src="js/data-armure.js?v=20261227"></script>
+<script src="js/data-survie.js?v=20261227"></script>
+<script src="js/data-redstone.js?v=20261227"></script>
+<script src="js/data-update.js?v=20261227"></script>
+<script src="js/app.js?v=20261227"></script>
+</body>
+</html>
