@@ -43,6 +43,7 @@ const LIMIT_STATE = 256 * 1024;
 const LIMIT_REVIEW = 4 * 1024;
 const LIMIT_COLLAB = 8 * 1024;
 const LIMIT_NOTE = 64 * 1024;
+const LIMIT_PHOTO = 720 * 1024; // photo compressée en base64 dans le JSON
 
 const DEFAULT_STATE = { progress: [], edition: 'bedrock' };
 
@@ -517,11 +518,13 @@ async function handleDeleteAccount(db, request) {
   // ses notes restent, simplement sans auteur, ses messages partent.
   const owned = await db.prepare('SELECT id FROM collab_worlds WHERE owner_id = ?').bind(userId).all();
   for (const w of owned.results || []) {
+    await db.prepare('DELETE FROM collab_photos WHERE world_id = ?').bind(w.id).run();
     await db.prepare('DELETE FROM collab_messages WHERE world_id = ?').bind(w.id).run();
     await db.prepare('DELETE FROM collab_notes WHERE world_id = ?').bind(w.id).run();
     await db.prepare('DELETE FROM collab_members WHERE world_id = ?').bind(w.id).run();
     await db.prepare('DELETE FROM collab_worlds WHERE id = ?').bind(w.id).run();
   }
+  await db.prepare('DELETE FROM collab_photos WHERE author_id = ?').bind(userId).run();
   await db.prepare('DELETE FROM collab_messages WHERE author_id = ?').bind(userId).run();
   await db.prepare('UPDATE collab_notes SET author_id = NULL WHERE author_id = ?').bind(userId).run();
   await db.prepare('UPDATE collab_notes SET updated_by = NULL WHERE updated_by = ?').bind(userId).run();
@@ -870,8 +873,8 @@ async function handleRestoreReview(db, request, reviewId) {
 // ------------------------------------------------------------
 // Espace collaboratif : mondes partagés
 //
-//   collab_worlds   : monde nommé, plateforme ps5 (4 membres max)
-//     ou pc (16 max), code d'invitation unique non devinable,
+//   collab_worlds   : monde nommé, plateforme ps5 ou pc (info
+//     seulement, places ILLIMITÉES), code d'invitation unique,
 //     progression partagée JSON {checked:[ids]} + révision.
 //   collab_members  : role 'admin' (créateur, seul à pouvoir virer
 //     un membre, régénérer le code, supprimer le monde) ou 'member'.
@@ -892,7 +895,14 @@ const COLLAB_MESSAGES_KEPT = 500; // messages conservés par monde
 const COLLAB_MESSAGES_PAGE = 200; // messages renvoyés par GET
 const COLLAB_MSG_MAX_LEN = 1000;
 const COLLAB_NOTE_MAX_LEN = 20000;
-const COLLAB_PLATFORMS = { ps5: 4, pc: 16 };
+const COLLAB_PLATFORMS = ['ps5', 'pc']; // info seulement : places illimitées
+// Photos du monde (base64 en D1). D1 gratuit : 500 Mo par base,
+// 2 Mo max par ligne. On protège le gratuit : 400 Ko max par photo
+// compressée, 60 photos et 20 Mo max par monde.
+const COLLAB_PHOTO_MAX_BYTES = 400 * 1024;
+const COLLAB_PHOTOS_MAX = 60;
+const COLLAB_PHOTOS_MAX_BYTES = 20 * 1024 * 1024;
+const COLLAB_PHOTO_CAPTION_MAX = 200;
 
 // Code d'invitation : 8 caractères sans ambiguïté (pas de 0/O/1/I/L),
 // affichés XXXX-XXXX. Non devinable, adhésions limitées en rythme.
@@ -951,7 +961,7 @@ function worldToJson(row) {
     id: row.id,
     name: row.name,
     platform: row.platform,
-    maxMembers: row.max_members,
+    maxMembers: null, // places illimitées
     inviteCode: row.invite_code,
     memberCount: row.member_count != null ? row.member_count : undefined,
     role: row.role || 'member',
@@ -1067,7 +1077,7 @@ async function handleCreateWorld(db, request) {
     try {
       await db
         .prepare('INSERT INTO collab_worlds (id, name, platform, max_members, invite_code, owner_id, progress_data, progress_revision, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)')
-        .bind(id, name, platform, COLLAB_PLATFORMS[platform], candidate, auth.user.id,
+        .bind(id, name, platform, 0, candidate, auth.user.id, // max_members=0 : illimité
           JSON.stringify({ checked: [] }), now, now)
         .run();
       inviteCode = candidate;
@@ -1085,7 +1095,7 @@ async function handleCreateWorld(db, request) {
 
 // POST /api/collab/join {code} OU {owner} (pseudo du créateur).
 // Par pseudo : si le créateur a plusieurs mondes, on rejoint le plus
-// récemment actif où l'on n'est pas déjà membre et qui n'est pas plein.
+// récemment actif où l'on n'est pas déjà membre (places illimitées).
 async function handleJoinWorld(db, request) {
   const auth = await authenticate(db, request);
   if (!auth) return error('UNAUTHORIZED', 401);
@@ -1119,7 +1129,6 @@ async function handleJoinWorld(db, request) {
     return error('NOT_FOUND', 404);
   }
 
-  let sawFull = false;
   let sawAlready = false;
   for (const world of candidates) {
     const existing = await db
@@ -1127,9 +1136,7 @@ async function handleJoinWorld(db, request) {
       .bind(world.id, auth.user.id)
       .first();
     if (existing) { sawAlready = true; continue; }
-    const count = await db.prepare('SELECT COUNT(*) AS c FROM collab_members WHERE world_id = ?')
-      .bind(world.id).first();
-    if (count && count.c >= world.max_members) { sawFull = true; continue; }
+    // Places illimitées : aucun plafond de membres.
     const joined = await db.prepare('SELECT COUNT(*) AS c FROM collab_members WHERE user_id = ?')
       .bind(auth.user.id).first();
     if (joined && joined.c >= COLLAB_MAX_JOINED) return error('WORLD_LIMIT', 409);
@@ -1140,11 +1147,7 @@ async function handleJoinWorld(db, request) {
     const row = await collabMembership(db, world.id, auth.user.id);
     return json({ world: await collabWorldDetail(db, row) });
   }
-  if (sawAlready && !sawFull) return error('ALREADY_MEMBER', 409);
-  if (sawFull && !sawAlready) return error('WORLD_FULL', 409);
-  // Mélange (plusieurs mondes du même créateur) : déjà membre quelque
-  // part et le reste est plein.
-  return error(sawAlready ? 'ALREADY_MEMBER' : 'WORLD_FULL', 409);
+  return error('ALREADY_MEMBER', 409);
 }
 
 async function handleGetWorld(db, request, worldId) {
@@ -1161,6 +1164,7 @@ async function handleDeleteWorld(db, request, worldId) {
   const row = await collabMembership(db, worldId, auth.user.id);
   if (!row) return error('NOT_FOUND', 404);
   if (row.role !== 'admin') return error('FORBIDDEN', 403);
+  await db.prepare('DELETE FROM collab_photos WHERE world_id = ?').bind(worldId).run();
   await db.prepare('DELETE FROM collab_messages WHERE world_id = ?').bind(worldId).run();
   await db.prepare('DELETE FROM collab_notes WHERE world_id = ?').bind(worldId).run();
   await db.prepare('DELETE FROM collab_members WHERE world_id = ?').bind(worldId).run();
@@ -1423,6 +1427,138 @@ async function handleDeleteMessage(db, request, _param, _env, _ctx, match) {
   return json({ ok: true });
 }
 
+
+// ------------------------------------------------------------
+// Photos du monde (galerie du groupe)
+// Stockées en base64 dans collab_photos (migration 0002).
+// Seuls les membres voient les photos ; suppression par l'auteur
+// ou l'admin du monde. Limites affichées dans l'interface :
+// 400 Ko max par photo compressée, 60 photos / 20 Mo par monde.
+// ------------------------------------------------------------
+
+function photoToJson(row, viewerId) {
+  return {
+    id: row.id,
+    authorName: row.author_name,
+    caption: row.caption || '',
+    sizeBytes: row.size_bytes,
+    createdAt: row.created_at,
+    mine: row.author_id === viewerId,
+  };
+}
+
+// Valide une data URL image (jpeg/png/webp) et renvoie
+// {mime, base64, bytes} ou {error}.
+function parsePhotoDataUrl(raw) {
+  if (typeof raw !== 'string') return { error: 'INVALID_PHOTO' };
+  const m = raw.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) return { error: 'INVALID_PHOTO' };
+  const base64 = m[2];
+  const bytes = Math.floor(base64.length * 3 / 4);
+  if (bytes > COLLAB_PHOTO_MAX_BYTES) return { error: 'PHOTO_TOO_LARGE' };
+  // Signature réelle du fichier (pas seulement le type annoncé).
+  let head;
+  try { head = atob(base64.slice(0, 24)); } catch { return { error: 'INVALID_PHOTO' }; }
+  const b = [...head].map((c) => c.charCodeAt(0));
+  const isJpeg = b[0] === 0xff && b[1] === 0xd8;
+  const isPng = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  const isWebp = head.slice(0, 4) === 'RIFF' && head.slice(8, 12) === 'WEBP';
+  if ((m[1] === 'image/jpeg' && !isJpeg) ||
+      (m[1] === 'image/png' && !isPng) ||
+      (m[1] === 'image/webp' && !isWebp)) return { error: 'INVALID_PHOTO' };
+  return { mime: m[1], base64, bytes };
+}
+
+async function handleListPhotos(db, request, worldId) {
+  const auth = await authenticate(db, request);
+  if (!auth) return error('UNAUTHORIZED', 401);
+  const row = await collabMembership(db, worldId, auth.user.id);
+  if (!row) return error('NOT_FOUND', 404);
+  const { results } = await db
+    .prepare('SELECT id, world_id, author_id, author_name, caption, mime, size_bytes, created_at FROM collab_photos WHERE world_id = ? ORDER BY created_at DESC')
+    .bind(worldId).all();
+  const photos = results || [];
+  return json({
+    photos: photos.map((ph) => photoToJson(ph, auth.user.id)),
+    quota: {
+      count: photos.length, maxCount: COLLAB_PHOTOS_MAX,
+      bytes: photos.reduce((n, ph) => n + (ph.size_bytes || 0), 0),
+      maxBytes: COLLAB_PHOTOS_MAX_BYTES, maxPhotoBytes: COLLAB_PHOTO_MAX_BYTES,
+    },
+  });
+}
+
+// GET .../photos/:photoId : l'image elle-même (membres seulement).
+async function handleGetPhoto(db, request, _param, _env, _ctx, match) {
+  const auth = await authenticate(db, request);
+  if (!auth) return error('UNAUTHORIZED', 401);
+  const worldId = decodeURIComponent(match[1]);
+  const photoId = decodeURIComponent(match[2]);
+  const row = await collabMembership(db, worldId, auth.user.id);
+  if (!row) return error('NOT_FOUND', 404);
+  const photo = await db.prepare('SELECT * FROM collab_photos WHERE id = ? AND world_id = ?')
+    .bind(photoId, worldId).first();
+  if (!photo) return error('NOT_FOUND', 404);
+  const bin = atob(photo.data_base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Response(bytes, {
+    headers: {
+      'Content-Type': photo.mime,
+      'Cache-Control': 'private, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+async function handlePostPhoto(db, request, worldId) {
+  const auth = await authenticate(db, request);
+  if (!auth) return error('UNAUTHORIZED', 401);
+  if (rateLimited('collab-photo:' + auth.user.id, 30, 60 * 60 * 1000)) {
+    return error('RATE_LIMITED', 429);
+  }
+  const { body, response } = await readJson(request, LIMIT_PHOTO);
+  if (response) return response;
+  const row = await collabMembership(db, worldId, auth.user.id);
+  if (!row) return error('NOT_FOUND', 404);
+  const parsed = parsePhotoDataUrl(body.image);
+  if (parsed.error) return error(parsed.error, parsed.error === 'PHOTO_TOO_LARGE' ? 413 : 400);
+  const caption = typeof body.caption === 'string'
+    ? body.caption.replace(/\s+/g, ' ').trim().slice(0, COLLAB_PHOTO_CAPTION_MAX) : '';
+  const usage = await db
+    .prepare('SELECT COUNT(*) AS c, COALESCE(SUM(size_bytes), 0) AS total FROM collab_photos WHERE world_id = ?')
+    .bind(worldId).first();
+  if (usage && usage.c >= COLLAB_PHOTOS_MAX) return error('PHOTO_LIMIT', 409);
+  if (usage && usage.total + parsed.bytes > COLLAB_PHOTOS_MAX_BYTES) return error('PHOTO_QUOTA', 409);
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  await db
+    .prepare('INSERT INTO collab_photos (id, world_id, author_id, author_name, caption, mime, data_base64, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, worldId, auth.user.id, auth.user.username, caption, parsed.mime, parsed.base64, parsed.bytes, now)
+    .run();
+  await touchWorld(db, worldId, now);
+  const photo = await db.prepare('SELECT id, world_id, author_id, author_name, caption, mime, size_bytes, created_at FROM collab_photos WHERE id = ? AND world_id = ?')
+    .bind(id, worldId).first();
+  return json({ photo: photoToJson(photo, auth.user.id) }, 201);
+}
+
+// DELETE .../photos/:photoId : auteur ou admin du monde.
+async function handleDeletePhoto(db, request, _param, _env, _ctx, match) {
+  const auth = await authenticate(db, request);
+  if (!auth) return error('UNAUTHORIZED', 401);
+  const worldId = decodeURIComponent(match[1]);
+  const photoId = decodeURIComponent(match[2]);
+  const row = await collabMembership(db, worldId, auth.user.id);
+  if (!row) return error('NOT_FOUND', 404);
+  const photo = await db.prepare('SELECT * FROM collab_photos WHERE id = ? AND world_id = ?')
+    .bind(photoId, worldId).first();
+  if (!photo) return error('NOT_FOUND', 404);
+  if (photo.author_id !== auth.user.id && row.role !== 'admin') return error('FORBIDDEN', 403);
+  await db.prepare('DELETE FROM collab_photos WHERE id = ?').bind(photoId).run();
+  await touchWorld(db, worldId, Date.now());
+  return json({ ok: true });
+}
+
 // ------------------------------------------------------------
 // Routeur principal (appelé par [[path]].js)
 // ------------------------------------------------------------
@@ -1461,6 +1597,10 @@ const ROUTES = [
   { method: 'GET', pattern: /^\/api\/collab\/worlds\/([\w-]{1,64})\/messages$/, handler: handleListMessages },
   { method: 'POST', pattern: /^\/api\/collab\/worlds\/([\w-]{1,64})\/messages$/, handler: handlePostMessage },
   { method: 'DELETE', pattern: /^\/api\/collab\/worlds\/([\w-]{1,64})\/messages\/([\w-]{1,64})$/, handler: handleDeleteMessage },
+  { method: 'GET', pattern: /^\/api\/collab\/worlds\/([\w-]{1,64})\/photos$/, handler: handleListPhotos },
+  { method: 'POST', pattern: /^\/api\/collab\/worlds\/([\w-]{1,64})\/photos$/, handler: handlePostPhoto },
+  { method: 'GET', pattern: /^\/api\/collab\/worlds\/([\w-]{1,64})\/photos\/([\w-]{1,64})$/, handler: handleGetPhoto },
+  { method: 'DELETE', pattern: /^\/api\/collab\/worlds\/([\w-]{1,64})\/photos\/([\w-]{1,64})$/, handler: handleDeletePhoto },
 ];
 
 export async function handleRequest(request, env, ctx) {

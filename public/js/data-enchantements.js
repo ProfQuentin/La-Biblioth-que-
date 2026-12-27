@@ -9,7 +9,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": true,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "affinite-aquatique",
@@ -20,7 +20,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "agilite-aquatique",
@@ -31,7 +31,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Semelles givrantes",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "agilite-des-ames",
@@ -42,7 +42,7 @@ window.BIBLIO.enchantements = [
   "source": "Trésor : bastions et troc avec les piglins",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "apnee",
@@ -53,7 +53,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "appat",
@@ -64,7 +64,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "aura-de-feu",
@@ -75,7 +75,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "butin",
@@ -86,7 +86,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "breche",
@@ -97,7 +97,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Densité, Rafale de vent",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "canalisation",
@@ -108,7 +108,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Impulsion",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "chance-de-la-mer",
@@ -119,7 +119,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "charge-rapide",
@@ -130,7 +130,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "chatiment",
@@ -141,7 +141,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Tranchant, Fléau des arthropodes",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "chute-amortie",
@@ -152,7 +152,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "densite",
@@ -163,7 +163,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Brèche, Rafale de vent",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "efficacite",
@@ -174,7 +174,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "empalement",
@@ -185,7 +185,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "elan",
@@ -196,7 +196,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "epines",
@@ -207,7 +207,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "flamme",
@@ -218,7 +218,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "fleau-des-arthropodes",
@@ -229,7 +229,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Tranchant, Châtiment",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "fortune",
@@ -240,7 +240,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Toucher de soie",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "frappe",
@@ -251,7 +251,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "furtivite-rapide",
@@ -262,7 +262,7 @@ window.BIBLIO.enchantements = [
   "source": "Trésor : cités antiques (Deep Dark)",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "impulsion",
@@ -273,7 +273,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Loyauté, Canalisation",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "infinite",
@@ -284,7 +284,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Raccommodage",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "loyaute",
@@ -295,7 +295,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Impulsion",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "malediction-lien-eternel",
@@ -306,7 +306,7 @@ window.BIBLIO.enchantements = [
   "source": "Trésor : coffres, bibliothécaire, pêche",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "malediction-disparition",
@@ -317,7 +317,7 @@ window.BIBLIO.enchantements = [
   "source": "Trésor : coffres, bibliothécaire, pêche",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "perforation",
@@ -328,7 +328,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Tir multiple",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "protection",
@@ -339,7 +339,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Protection contre le feu, les explosions et les projectiles",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "protection-explosions",
@@ -350,7 +350,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Protection, Protection contre le feu et les projectiles",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "protection-feu",
@@ -361,7 +361,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Protection, Protection contre les explosions et les projectiles",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "protection-projectiles",
@@ -372,7 +372,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Protection, Protection contre le feu et les explosions",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "puissance",
@@ -383,7 +383,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "raccommodage",
@@ -394,7 +394,7 @@ window.BIBLIO.enchantements = [
   "source": "Trésor : bibliothécaire, pêche, coffres",
   "incompatible": "Infinité (sur l'arc)",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "rafale-de-vent",
@@ -405,7 +405,7 @@ window.BIBLIO.enchantements = [
   "source": "Trésor : chambres des épreuves (coffres sinistres)",
   "incompatible": "Densité, Brèche",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "recul",
@@ -416,7 +416,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "semelles-givrantes",
@@ -427,7 +427,7 @@ window.BIBLIO.enchantements = [
   "source": "Trésor : bibliothécaire, pêche, coffres",
   "incompatible": "Agilité aquatique",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "solidite",
@@ -438,7 +438,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "tir-multiple",
@@ -449,7 +449,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Perforation",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "toucher-de-soie",
@@ -460,7 +460,7 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Fortune",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  },
  {
   "id": "tranchant",
@@ -471,6 +471,6 @@ window.BIBLIO.enchantements = [
   "source": "Table d'enchantement ou bibliothécaire",
   "incompatible": "Châtiment, Fléau des arthropodes",
   "javaOnly": false,
-  "img": "img/enchantements/livre-enchante-violet.gif"
+  "img": "img/enchantements/livre-enchante-v2.png"
  }
 ];

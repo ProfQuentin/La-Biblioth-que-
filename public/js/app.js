@@ -6,16 +6,16 @@
   var toastEl = document.getElementById('toast');
 
   var CATS = [
-    { route: 'enchantements', num: '01', title: 'Enchantements', img: 'img/enchantements/livre-enchante-violet.gif', menuImg: 'img/enchantements/livre-enchante-violet.gif', desc: 'Tous les enchantements, leurs niveaux, les objets concernés et où les obtenir.' },
-    { route: 'potions', num: '02', title: 'Potions', img: 'img/categories/potions.png', menuImg: 'img/menu/potions.png', desc: 'Effets, durées et ingrédients de chaque potion à préparer à l’alambic.' },
-    { route: 'bestiaire', num: '03', title: 'Bestiaire', img: 'img/categories/bestiaire.png', menuImg: 'img/menu/bestiaire.png', desc: 'Monstres, animaux, villageois, créatures aquatiques, Nether et boss : vie, danger, butin et conseils.' },
-    { route: 'armure', num: '04', title: 'Armure / Armes', img: 'img/categories/armure.png', menuImg: 'img/menu/armure.png', desc: 'Chaque pièce et chaque arme, matière par matière, avec son craft sur la table de craft.' },
-    { route: 'survie', num: '05', title: 'Survie', img: 'img/categories/survie.png', menuImg: 'img/menu/survie.png', desc: 'Le parcours complet en 52 étapes, de la première nuit jusqu’à l’Ender Dragon. Cochez au fur et à mesure.' },
-    { route: 'minerais', num: '06', title: 'Minerais par couche', img: 'img/categories/minerais.png', menuImg: 'img/menu/minerais.png', desc: 'À quelle hauteur Y creuser pour chaque minerai, et avec quelle pioche.' },
-    { route: 'redstone', num: '07', title: 'Redstone', img: 'img/categories/redstone.png', menuImg: 'img/menu/redstone.png', desc: 'Les composants et des circuits simples à reproduire, étape par étape.' },
-    { route: 'farms', num: '08', title: 'Farms & XP', img: 'img/menu/farms.png', menuImg: 'img/menu/farms.png', desc: 'Fermes classiques et fermes à expérience, avec matériaux et rendement.' },
-    { route: 'update', num: '09', title: 'Update', img: 'img/categories/update.png', menuImg: 'img/menu/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
-    { route: 'collaboratif', num: '10', title: 'Espace collaboratif', img: 'img/menu/collaboratif.png', menuImg: 'img/menu/collaboratif.png', desc: 'Créez un monde avec vos amis : progression partagée, notes et discussion.' }
+    { route: 'enchantements', num: '01', title: 'Enchantements', img: 'img/categories/enchantements-v2.png', menuImg: 'img/categories/enchantements-v2.png', desc: 'Tous les enchantements, leurs niveaux, les objets concernés et où les obtenir.' },
+    { route: 'potions', num: '02', title: 'Potions', img: 'img/categories/potions.png', menuImg: 'img/categories/potions.png', desc: 'Effets, durées et ingrédients de chaque potion à préparer à l’alambic.' },
+    { route: 'bestiaire', num: '03', title: 'Bestiaire', img: 'img/categories/bestiaire.png', menuImg: 'img/categories/bestiaire.png', desc: 'Monstres, animaux, villageois, créatures aquatiques, Nether et boss : vie, danger, butin et conseils.' },
+    { route: 'armure', num: '04', title: 'Armure / Armes', img: 'img/categories/armure.png', menuImg: 'img/categories/armure.png', desc: 'Chaque pièce et chaque arme, matière par matière, avec son craft sur la table de craft.' },
+    { route: 'survie', num: '05', title: 'Survie', img: 'img/categories/survie.png', menuImg: 'img/categories/survie.png', desc: 'Le parcours complet en 52 étapes, de la première nuit jusqu’à l’Ender Dragon. Cochez au fur et à mesure.' },
+    { route: 'minerais', num: '06', title: 'Minerais par couche', img: 'img/categories/minerais.png', menuImg: 'img/categories/minerais.png', desc: 'À quelle hauteur Y creuser pour chaque minerai, et avec quelle pioche.' },
+    { route: 'redstone', num: '07', title: 'Redstone', img: 'img/categories/redstone.png', menuImg: 'img/categories/redstone.png', desc: 'Les composants et des circuits simples à reproduire, étape par étape.' },
+    { route: 'farms', num: '08', title: 'Farms & XP', img: 'img/categories/farms.png', menuImg: 'img/categories/farms.png', desc: 'Fermes classiques et fermes à expérience, avec matériaux et rendement.' },
+    { route: 'update', num: '09', title: 'Update', img: 'img/categories/update.png', menuImg: 'img/categories/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
+    { route: 'collaboratif', num: '10', title: 'Espace collaboratif', img: 'img/categories/collaboratif.png', menuImg: 'img/categories/collaboratif.png', desc: 'Créez un monde avec vos amis, places illimitées : progression partagée, notes, photos et discussion.' }
   ];
 
   /* ---------- État ---------- */
@@ -73,7 +73,10 @@
     PIN_NOT_SET: 'Aucun code PIN sur ce compte (connexion Discord).',
     DISCORD_ALREADY_LINKED: 'Ce compte Discord est déjà lié à un autre compte.',
     WORLD_NOT_FOUND: 'Monde introuvable.',
-    WORLD_FULL: 'Ce monde est complet.',
+    PHOTO_TOO_LARGE: 'Photo trop lourde après compression (400 Ko maximum).',
+    PHOTO_LIMIT: 'Ce monde a atteint ses 60 photos : supprimez-en une pour en ajouter.',
+    PHOTO_QUOTA: 'Ce monde a atteint ses 20 Mo de photos : supprimez-en pour libérer de la place.',
+    INVALID_PHOTO: 'Cette image n’est pas une photo valide (JPEG, PNG ou WebP).',
     ALREADY_MEMBER: 'Vous faites déjà partie de ce monde.',
     NOT_MEMBER: 'Vous ne faites pas partie de ce monde.',
     NOT_OWNER: 'Seul le créateur du monde peut faire cela.',
@@ -410,6 +413,27 @@
   }
 
   /* ---------- Armure / Armes ---------- */
+  var TIER = { bois: 0, or: 0, pierre: 1, cuivre: 1, fer: 2, diamant: 3, netherite: 4 };
+  function pieceDamage(piece) {
+    if (piece.damage == null) return null;
+    var tier = TIER[piece.material];
+    if (tier == null || !piece.slot) return piece.damage;
+    var bedrock = state.edition !== 'java';
+    switch (piece.slot) {
+      case 'epee': return (bedrock ? 5 : 4) + tier;
+      case 'hache': return bedrock ? 4 + tier : (piece.material === 'bois' || piece.material === 'or' ? 7 : piece.material === 'netherite' ? 10 : 9);
+      case 'pioche': return (bedrock ? 3 : 2) + tier;
+      case 'pelle': return bedrock ? 2 + tier : 2.5 + tier;
+      case 'houe': return bedrock ? 3 + tier : 1;
+      case 'lance': return (bedrock ? 2 : 1) + tier;
+      default: return piece.damage;
+    }
+  }
+  function pieceDurability(piece) {
+    if (piece.durability == null) return null;
+    var isTool = ['epee', 'hache', 'pioche', 'pelle', 'houe', 'lance'].indexOf(piece.slot) >= 0;
+    return piece.durability + (isTool && state.edition !== 'java' ? 1 : 0);
+  }
   function craftHtml(piece, ingredients) {
     if (!piece.grid || piece.grid.length !== 9) {
       return '<div class="craft-wrap"><p class="craft-label">Fabrication</p>' +
@@ -419,18 +443,29 @@
     var cells = piece.grid.map(function (id) {
       if (!id) return '<div class="craft-cell"></div>';
       var ing = ingredients[id] || {};
-      return '<div class="craft-cell" title="' + esc(ing.name || id) + '">' + imgTag(ing.img, '', 44) + '</div>';
+      return '<div class="craft-cell" title="' + esc(ing.name || id) + '">' + imgTag(ing.img, ing.name || id, 52) + '</div>';
     }).join('');
-    return '<div class="craft-wrap"><p class="craft-label">Table de craft</p><div class="craft-grid">' + cells + '</div></div>';
+    return '<div class="craft-wrap"><p class="craft-label">Table de craft</p>' +
+      '<div class="craft-table"><div class="craft-grid">' + cells + '</div></div>' +
+      '<div class="craft-arrow" aria-hidden="true">↓</div>' +
+      '<div class="craft-result" title="' + esc(piece.name) + '">' + imgTag(piece.img, piece.name, 64) + '</div></div>';
   }
-  function pieceHtml(piece, ingredients) {
+  function pieceDetailHtml(piece, ingredients) {
     var stats = '';
+    var dmg = pieceDamage(piece), dur = pieceDurability(piece);
     if (piece.protection != null && piece.protection !== '') stats += '<span>Protection <strong>' + esc(piece.protection) + '</strong></span>';
-    if (piece.damage != null && piece.damage !== '') stats += '<span>Dégâts <strong>' + esc(piece.damage) + '</strong></span>';
-    if (piece.durability != null && piece.durability !== '') stats += '<span>Durabilité <strong>' + esc(piece.durability) + '</strong></span>';
-    return '<article class="piece"><div class="piece-info">' + imgTag(piece.img, '', 84) +
+    if (dmg != null) stats += '<span>Dégâts <strong>' + esc(String(dmg).replace('.', ',')) + '</strong> <span class="muted">(' + (state.edition === 'java' ? 'Java' : 'Bedrock') + ')</span></span>';
+    if (dur != null) stats += '<span>Durabilité <strong>' + esc(dur) + '</strong></span>';
+    var counts = {};
+    (piece.grid || []).forEach(function (id) { if (id) counts[id] = (counts[id] || 0) + 1; });
+    var mats = Object.keys(counts).map(function (id) {
+      var ing = ingredients[id] || {};
+      return counts[id] + ' × ' + (ing.name || id);
+    }).join(' · ');
+    return '<article class="piece piece-detail"><div class="piece-info">' + imgTag(piece.img, piece.name, 96) +
       '<h3 class="row-title">' + esc(piece.name) + '</h3>' +
       (stats ? '<div class="stats">' + stats + '</div>' : '') +
+      (mats ? '<p class="muted">Matériaux : ' + esc(mats) + '</p>' : '') +
       (piece.note && piece.grid ? '<p class="muted">' + esc(val(piece.note)) + '</p>' : '') +
       '</div>' + craftHtml(piece, ingredients) + '</article>';
   }
@@ -441,28 +476,47 @@
       state.material = materials.length ? materials[0].id : null;
     }
     app.innerHTML = pageHead(catOf('armure'),
-      'Choisissez une matière pour voir ses pièces d’armure et ses armes, avec le schéma de craft et les statistiques.') +
+      'Choisissez une matière, puis une pièce : son craft case par case sur la table de craft en bois, avec les vrais objets du jeu et ses statistiques selon votre édition (' + (state.edition === 'java' ? 'Java' : 'Bedrock') + ').') +
       '<div class="materials" id="materials">' + materials.map(function (m) {
         return '<button type="button" data-mat="' + esc(m.id) + '" class="' + (m.id === state.material ? 'on' : '') + '">' +
           imgTag(m.img, '', 30) + esc(m.name) + '</button>';
-      }).join('') + '</div><div id="pieces"></div>' +
+      }).join('') + '</div><div class="pieces-picker" id="pieces-picker"></div><div id="piece-detail"></div>' +
       (A.smithingNote ? '<div class="note-box"><strong>Forgeage netherite.</strong> ' + esc(val(A.smithingNote)) + '</div>' : '') +
-      (extras.length ? '<h2>Équipement spécial</h2><div id="extras">' +
-        extras.map(function (p) { return pieceHtml(p, ingredients); }).join('') + '</div>' : '');
+      (extras.length ? '<h2>Équipement spécial</h2><div class="pieces-picker" id="extras-picker"></div><div id="extra-detail"></div>' : '');
+    function picker(elId, rows, selectedId, onPick) {
+      var el = document.getElementById(elId);
+      el.innerHTML = rows.map(function (p) {
+        return '<button type="button" data-piece="' + esc(p.id) + '" class="' + (p.id === selectedId ? 'on' : '') + '">' +
+          imgTag(p.img, '', 40) + '<span>' + esc(p.name) + '</span></button>';
+      }).join('');
+      el.querySelectorAll('button[data-piece]').forEach(function (b) {
+        b.addEventListener('click', function () { onPick(b.getAttribute('data-piece')); });
+      });
+    }
     function draw() {
       var rows = pieces.filter(function (p) { return p.material === state.material; });
-      document.getElementById('pieces').innerHTML = rows.length
-        ? rows.map(function (p) { return pieceHtml(p, ingredients); }).join('')
-        : '<div class="empty">Aucune pièce pour cette matière.</div>';
+      if (!rows.some(function (p) { return p.id === state.piece; })) state.piece = rows.length ? rows[0].id : null;
+      picker('pieces-picker', rows, state.piece, function (id) { state.piece = id; draw(); });
+      var piece = rows.filter(function (p) { return p.id === state.piece; })[0];
+      document.getElementById('piece-detail').innerHTML = piece ? pieceDetailHtml(piece, ingredients) : '<div class="empty">Aucune pièce pour cette matière.</div>';
+    }
+    function drawExtras() {
+      if (!extras.length) return;
+      if (!extras.some(function (p) { return p.id === state.extra; })) state.extra = extras[0].id;
+      picker('extras-picker', extras, state.extra, function (id) { state.extra = id; drawExtras(); });
+      var piece = extras.filter(function (p) { return p.id === state.extra; })[0];
+      document.getElementById('extra-detail').innerHTML = piece ? pieceDetailHtml(piece, ingredients) : '';
     }
     document.getElementById('materials').addEventListener('click', function (ev) {
       var b = ev.target.closest('button[data-mat]');
       if (!b) return;
       state.material = b.getAttribute('data-mat');
+      state.piece = null;
       document.querySelectorAll('#materials button').forEach(function (x) { x.classList.toggle('on', x === b); });
       draw();
     });
     draw();
+    drawExtras();
   }
 
   /* ---------- Survie ---------- */
@@ -647,7 +701,7 @@
       '</form>';
   }
   function viewCompte() {
-    var head = '<div class="page-head">' + imgTag('img/menu/compte.png', 'cat-img', 84) +
+    var head = '<div class="page-head">' + imgTag('img/categories/compte.png', 'cat-img', 84) +
       '<h1>Mon compte</h1><p>Un compte garde votre progression de survie et vous ouvre l’espace collaboratif et les avis.</p></div>';
     if (!state.user) {
       app.innerHTML = head + '<div class="auth-grid"><div>' +
@@ -707,7 +761,7 @@
       : '<p class="muted">Aucun compte Discord lié.</p><p><a class="btn-discord" href="/api/auth/discord/start">Lier mon compte Discord</a></p>';
     app.innerHTML = head +
       '<div class="account-card"><div class="account-head">' +
-      (u.discordAvatar ? '<img src="' + esc(u.discordAvatar) + '" alt="" onerror="this.style.display=\'none\'">' : imgTag('img/menu/compte.png', '', 56)) +
+      (u.discordAvatar ? '<img src="' + esc(u.discordAvatar) + '" alt="" onerror="this.style.display=\'none\'">' : imgTag('img/categories/compte.png', '', 56)) +
       '<div><h2 style="margin:0">' + esc(u.username) + '</h2>' +
       '<p class="small" style="margin:4px 0 0">Survie : ' + doneCount() + '/' + totalSteps() + ' étapes — Niveau ' + level() +
       ' — Édition ' + (state.edition === 'java' ? 'Java' : 'Bedrock') + '</p></div></div>' +
@@ -779,7 +833,7 @@
 
   /* ---------- Avis ---------- */
   function viewAvis() {
-    app.innerHTML = '<div class="page-head">' + imgTag('img/menu/avis.png', 'cat-img', 84) +
+    app.innerHTML = '<div class="page-head">' + imgTag('img/categories/avis.png', 'cat-img', 84) +
       '<h1>Avis</h1><p>Ce que les lecteurs pensent de La Bibliothèque.</p><div id="avis-head"></div></div>' +
       '<div id="avis-form-zone"></div><div id="avis-list"><p class="muted">Chargement des avis…</p></div>';
     api('/api/reviews').then(function (r) {
@@ -894,7 +948,7 @@
   function platformLabel(p) { return p === 'ps5' ? 'PS5' : 'PC'; }
   function viewCollab() {
     var head = pageHead(catOf('collaboratif'),
-      'Créez un monde avec vos amis : la progression de survie se coche en commun, avec des notes et une discussion.');
+      'Créez un monde avec vos amis, places illimitées : la progression de survie se coche en commun, avec des notes, des photos et une discussion.');
     if (!state.user) {
       app.innerHTML = head + loginPrompt('Connectez-vous pour créer ou rejoindre un monde collaboratif.');
       return;
@@ -904,7 +958,8 @@
       '<form class="form" id="create-world" novalidate>' +
       '<div class="field"><label for="world-name">Nom du monde</label><input id="world-name" maxlength="40" required></div>' +
       '<div class="field"><label for="world-platform">Plateforme</label><select id="world-platform">' +
-      '<option value="ps5">PS5 — 4 membres maximum</option><option value="pc">PC — 16 membres maximum</option></select></div>' +
+      '<option value="ps5">PS5</option><option value="pc">PC</option></select></div>' +
+      '<p class="small">Places illimitées, quel que soit le nombre d’amis.</p>' +
       '<p class="form-error" id="create-error" hidden></p>' +
       '<button class="btn solid" type="submit">Créer le monde</button></form></div>' +
       '<div><h2>Rejoindre un monde</h2>' +
@@ -922,10 +977,10 @@
       var worlds = r.data.worlds || r.data || [];
       el.innerHTML = '<h2>Vos mondes</h2>' + (worlds.length ? '<div class="rows">' + worlds.map(function (w) {
         return '<a class="world-card" href="#/collaboratif/' + esc(w.id) + '">' +
-          imgTag('img/menu/collaboratif.png', '', 54) +
+          imgTag('img/categories/collaboratif.png', '', 54) +
           '<span class="grow"><span class="row-title">' + esc(w.name) + '</span><br>' +
           '<span class="muted">' + platformLabel(w.platform) + ' — ' + esc(w.memberCount != null ? w.memberCount : '?') +
-          '/' + esc(w.maxMembers || (w.platform === 'ps5' ? 4 : 16)) + ' membres' +
+          ' membre(s), places illimitées' +
           (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') +
           (w.role === 'owner' ? ' — vous êtes le créateur' : '') + '</span></span>' +
           '<span class="arrow" style="font-family:var(--pixel);color:var(--green)">&gt;</span></a>';
@@ -992,7 +1047,7 @@
       app.innerHTML =
         '<p><a href="#/collaboratif">&lt; Tous mes mondes</a></p>' +
         '<div class="page-head"><h1>' + esc(w.name) + '</h1>' +
-        '<p>' + platformLabel(w.platform) + ' — ' + esc(w.memberCount) + '/' + esc(w.maxMembers) + ' membres' +
+        '<p>' + platformLabel(w.platform) + ' — ' + esc(w.memberCount) + ' membre(s), places illimitées' +
         (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') + '</p>' +
         (w.inviteCode ? '<p class="small">Code d’invitation à partager :</p><p><span class="code-box">' + esc(w.inviteCode) + '</span> ' +
           '<button class="btn small-btn" id="copy-code" type="button">Copier</button></p>' : '') +
@@ -1022,6 +1077,18 @@
         '<p class="form-error" id="note-error" hidden></p>' +
         '<div class="btn-row"><button class="btn solid" type="submit" id="note-submit">Ajouter la note</button>' +
         '<button class="btn" type="button" id="note-cancel" hidden>Annuler</button></div></form>' +
+        '<h2>Photos du monde</h2>' +
+        '<p class="small">Partagez vos constructions en photo avec le groupe. ' +
+        'Photo compressée automatiquement (400 Ko maximum), 60 photos et 20 Mo maximum par monde. ' +
+        'Seuls les membres du monde voient les photos.</p>' +
+        '<div id="photos"><p class="muted">Chargement des photos…</p></div>' +
+        '<form class="form" id="photo-form" novalidate style="max-width:640px">' +
+        '<div class="field"><label for="photo-file">Ajouter une photo</label>' +
+        '<input id="photo-file" type="file" accept="image/*"></div>' +
+        '<div class="field"><label for="photo-caption">Légende (optionnel)</label>' +
+        '<input id="photo-caption" maxlength="200" placeholder="Ex. Notre château terminé !"></div>' +
+        '<p class="form-error" id="photo-error" hidden></p>' +
+        '<button class="btn solid" type="submit" id="photo-submit">Publier la photo</button></form>' +
         '<h2>Discussion</h2><div class="chat" id="chat"><p class="muted">Chargement…</p></div>' +
         '<form class="chat-form" id="chat-form"><input id="chat-input" maxlength="1000" placeholder="Écrire un message…" autocomplete="off">' +
         '<button class="btn solid" type="submit">Envoyer</button></form>';
@@ -1164,6 +1231,101 @@
           }
           toast(editing ? 'Note mise à jour.' : 'Note ajoutée.');
           viewWorld(id);
+        });
+      });
+
+
+      /* Photos du monde */
+      function drawPhotos(data) {
+        var el = document.getElementById('photos');
+        if (!el) return;
+        var photos = data.photos || [];
+        var q = data.quota || {};
+        var quotaTxt = '<p class="small">' + photos.length + ' / ' + (q.maxCount || 60) + ' photos — ' +
+          Math.round((q.bytes || 0) / 1024 / 1024 * 10) / 10 + ' / ' +
+          Math.round((q.maxBytes || 20971520) / 1024 / 1024) + ' Mo utilisés.</p>';
+        el.innerHTML = quotaTxt + (photos.length ? '<div class="photo-grid">' + photos.map(function (ph) {
+          return '<figure class="photo-card">' +
+            '<a href="' + base + '/photos/' + encodeURIComponent(ph.id) + '" target="_blank" rel="noopener">' +
+            '<img src="' + base + '/photos/' + encodeURIComponent(ph.id) + '" alt="' + esc(ph.caption || 'Photo du monde') + '" loading="lazy"></a>' +
+            '<figcaption>' + (ph.caption ? '<strong>' + esc(ph.caption) + '</strong><br>' : '') +
+            '<span class="small">Par ' + esc(ph.authorName || '') +
+            (ph.createdAt ? ' — ' + esc(fmtDateTime(ph.createdAt)) : '') + '</span>' +
+            ((ph.mine || isOwner)
+              ? '<br><button type="button" data-photo-delete="' + esc(ph.id) + '">Supprimer</button>' : '') +
+            '</figcaption></figure>';
+        }).join('') + '</div>'
+          : '<div class="empty">Aucune photo pour le moment : publiez la première construction du groupe !</div>');
+      }
+      function loadPhotos() {
+        return api(base + '/photos').then(function (r) {
+          var el = document.getElementById('photos');
+          if (!el) return;
+          if (r.ok) drawPhotos(r.data);
+          else el.innerHTML = '<div class="empty">Photos indisponibles pour le moment.</div>';
+        });
+      }
+      loadPhotos();
+      document.getElementById('photos').addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-photo-delete]');
+        if (!b) return;
+        if (!window.confirm('Supprimer cette photo ?')) return;
+        api(base + '/photos/' + encodeURIComponent(b.getAttribute('data-photo-delete')), { method: 'DELETE' })
+          .then(function (r) {
+            if (!r.ok) { toast(errMsg(r.data), true); return; }
+            toast('Photo supprimée.'); loadPhotos();
+          });
+      });
+      // Compression navigateur : max 1280 px, JPEG jusqu'à passer sous ~380 Ko.
+      function compressPhoto(file) {
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            URL.revokeObjectURL(url);
+            var scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            var quality = 0.82;
+            var dataUrl = canvas.toDataURL('image/jpeg', quality);
+            while (dataUrl.length > 520000 && quality > 0.35) {
+              quality -= 0.12;
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            if (dataUrl.length > 560000) { reject(new Error('trop lourde')); return; }
+            resolve(dataUrl);
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('illisible')); };
+          img.src = url;
+        });
+      }
+      document.getElementById('photo-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var err = document.getElementById('photo-error');
+        var input = document.getElementById('photo-file');
+        var btn = document.getElementById('photo-submit');
+        err.hidden = true;
+        if (!input.files || !input.files[0]) {
+          err.textContent = 'Choisissez d’abord une photo.'; err.hidden = false; return;
+        }
+        btn.disabled = true; btn.textContent = 'Compression et envoi…';
+        compressPhoto(input.files[0]).then(function (dataUrl) {
+          return api(base + '/photos', { method: 'POST', body: {
+            image: dataUrl,
+            caption: document.getElementById('photo-caption').value.trim()
+          } });
+        }).then(function (r) {
+          btn.disabled = false; btn.textContent = 'Publier la photo';
+          if (!r.ok) { err.textContent = errMsg(r.data, 'Photo non publiée.'); err.hidden = false; return; }
+          toast('Photo publiée dans le monde !');
+          document.getElementById('photo-form').reset();
+          loadPhotos();
+        }).catch(function () {
+          btn.disabled = false; btn.textContent = 'Publier la photo';
+          err.textContent = 'Photo illisible ou trop lourde, même après compression.';
+          err.hidden = false;
         });
       });
 

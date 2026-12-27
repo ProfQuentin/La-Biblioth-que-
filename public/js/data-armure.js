@@ -4,12 +4,12 @@ window.BIBLIO.armure = {
   {
    "id": "bois",
    "name": "Bois",
-   "img": "img/objets/bois.png"
+   "img": "img/objets/bois-v2.png"
   },
   {
    "id": "pierre",
    "name": "Pierre",
-   "img": "img/objets/pierre.png"
+   "img": "img/objets/pierre-v2.png"
   },
   {
    "id": "cuir",
@@ -1419,11 +1419,21 @@ window.BIBLIO.armure = {
    "slot": "masse",
    "name": "Masse",
    "img": "img/armure/masse.png",
-   "grid": null,
+   "grid": [
+    null,
+    "noyau-lourd",
+    null,
+    null,
+    "tige-breeze",
+    null,
+    null,
+    null,
+    null
+   ],
    "protection": null,
    "durability": 500,
    "damage": 6,
-   "note": "Non craftable sur la table : assemble une tige de breeze + un noyau lourd (chambres des épreuves) dans la grille de craft. Le coup fracassant en tombant de haut fait des dégâts énormes et annule les dégâts de chute."
+   "note": "Craft simple : un noyau lourd (chambres des épreuves) au-dessus d'une tige de breeze. Le coup fracassant en tombant de haut fait des dégâts énormes et annule les dégâts de chute."
   },
   {
    "id": "trident",
@@ -1445,7 +1455,7 @@ window.BIBLIO.armure = {
   },
   "pierre": {
    "name": "Pierre taillée",
-   "img": "img/objets/pierre.png"
+   "img": "img/objets/pierre-v2.png"
   },
   "cuir": {
    "name": "Cuir",
@@ -1485,7 +1495,7 @@ window.BIBLIO.armure = {
   },
   "crochet": {
    "name": "Crochet",
-   "img": "img/objets/crochet.png"
+   "img": "img/objets/crochet-v2.png"
   },
   "tige-breeze": {
    "name": "Tige de breeze",

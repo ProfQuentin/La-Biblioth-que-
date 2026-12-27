@@ -48,7 +48,7 @@ window.BIBLIO.bestiaire = [
   "danger": 2,
   "loot": "Ficelle et œil d'araignée",
   "tip": "Neutre le jour, hostile la nuit. Elle grimpe aux murs : un rebord en haut du mur la bloque.",
-  "img": "img/mobs/araignee.png"
+  "img": "img/mobs/araignee-v2.png"
  },
  {
   "id": "araignee-venimeuse",
@@ -58,7 +58,7 @@ window.BIBLIO.bestiaire = [
   "danger": 3,
   "loot": "Ficelle et œil d'araignée",
   "tip": "Petite, passe dans les trous d'un bloc et empoisonne. Casse vite son générateur dans les mines.",
-  "img": "img/mobs/araignee-venimeuse.png"
+  "img": "img/mobs/araignee-venimeuse-v2.png"
  },
  {
   "id": "enderman",
@@ -139,7 +139,7 @@ window.BIBLIO.bestiaire = [
   "danger": 3,
   "loot": "Os, flèches et flèches de poison",
   "tip": "Squelette des marais et chambres des épreuves : flèches empoisonnées, mais moins de vie.",
-  "img": "img/mobs/embourbe.png"
+  "img": "img/mobs/embourbe-v2.png"
  },
  {
   "id": "desseche",
@@ -149,7 +149,7 @@ window.BIBLIO.bestiaire = [
   "danger": 3,
   "loot": "Os et flèches de faiblesse",
   "tip": "Squelette du désert qui ne brûle pas au soleil ; ses flèches affaiblissent tes coups.",
-  "img": "img/mobs/desseche.png"
+  "img": "img/mobs/desseche-v2.png"
  },
  {
   "id": "givre",
@@ -159,7 +159,7 @@ window.BIBLIO.bestiaire = [
   "danger": 3,
   "loot": "Chair putréfiée et boules de glace",
   "tip": "Zombie des cavernes de glace : ses coups et ses boules de glace gèlent. Armure en cuir contre le gel.",
-  "img": "img/mobs/givre.png",
+  "img": "img/mobs/givre-v2.png",
   "note": "Nouveau : The Deep Freeze (déc. 2026)."
  },
  {
@@ -190,7 +190,7 @@ window.BIBLIO.bestiaire = [
   "danger": 1,
   "loot": "Rien",
   "tip": "Apparaît parfois quand on lance une perle de l'End. Petit et faible.",
-  "img": "img/mobs/endermite.png"
+  "img": "img/mobs/endermite-v2.png"
  },
  {
   "id": "evocateur",
@@ -250,7 +250,7 @@ window.BIBLIO.bestiaire = [
   "danger": 3,
   "loot": "Tige de breeze (pour la masse et les charges de vent)",
   "tip": "Chambres des épreuves : ses charges de vent te repoussent. Ses projectiles se renvoient d'un coup d'épée.",
-  "img": "img/mobs/breeze.png"
+  "img": "img/mobs/breeze-v2.png"
  },
  {
   "id": "grinceur",
@@ -260,7 +260,7 @@ window.BIBLIO.bestiaire = [
   "danger": 3,
   "loot": "Rien (résine sur son cœur)",
   "tip": "Jardin pâle, la nuit : il ne bouge que si tu ne le regardes pas. Détruis son cœur dans le tronc pour le tuer.",
-  "img": "img/mobs/grinceur.png",
+  "img": "img/mobs/grinceur-v2.png",
   "note": "Immortel tant que son cœur de grinceur n'est pas détruit."
  },
  {
@@ -507,7 +507,7 @@ window.BIBLIO.bestiaire = [
   "danger": 2,
   "loot": "Chair putréfiée",
   "tip": "Désert, la nuit, avec un momifié et un desséché sur le dos. Tue les cavaliers pour l'apprivoiser.",
-  "img": "img/mobs/dromadaire-momifie.png"
+  "img": "img/mobs/dromadaire-momifie-v2.png"
  },
  {
   "id": "tatou",
@@ -547,7 +547,7 @@ window.BIBLIO.bestiaire = [
   "danger": 0,
   "loot": "Rien",
   "tip": "Grottes sombres, totalement inoffensive. Juste de l'ambiance.",
-  "img": "img/mobs/chauve-souris.png"
+  "img": "img/mobs/chauve-souris-v2.png"
  },
  {
   "id": "mooshroom",
@@ -587,7 +587,7 @@ window.BIBLIO.bestiaire = [
   "danger": 1,
   "loot": "Soufre (grand cube)",
   "tip": "Grottes de soufre : il absorbe les blocs et copie leurs propriétés (glissant, rebondissant, explosif…).",
-  "img": "img/mobs/cube-soufre.png",
+  "img": "img/mobs/cube-soufre-v2.png",
   "note": "8 PV grand, 4 PV petit. Nouveau en 2026 (Chaos Cubed)."
  },
  {
@@ -598,7 +598,7 @@ window.BIBLIO.bestiaire = [
   "danger": 0,
   "loot": "Rien",
   "tip": "Élevé depuis un ghast desséché réhydraté : mets-lui un harnais et vole à plusieurs dessus.",
-  "img": "img/mobs/ghast-joyeux.png"
+  "img": "img/mobs/ghast-joyeux-v2.png"
  },
  {
   "id": "villageois",
@@ -778,7 +778,7 @@ window.BIBLIO.bestiaire = [
   "danger": 1,
   "loot": "Coquillage de nautile (rare)",
   "tip": "Océans profonds : apprivoise-le au poisson-globe, selle-le et respire sous l'eau grâce à lui.",
-  "img": "img/mobs/nautile.png"
+  "img": "img/mobs/nautile-v2.png"
  },
  {
   "id": "nautile-zombie",
@@ -788,7 +788,7 @@ window.BIBLIO.bestiaire = [
   "danger": 2,
   "loot": "Chair putréfiée",
   "tip": "Monté par un noyé au trident. Tue le cavalier, apprivoise-le au poisson-globe : il brûle au soleil hors de l'eau.",
-  "img": "img/mobs/nautile-zombie.png"
+  "img": "img/mobs/nautile-zombie-v2.png"
  },
  {
   "id": "blaze",

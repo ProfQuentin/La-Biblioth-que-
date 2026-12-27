@@ -17,13 +17,13 @@ window.BIBLIO.redstone = {
    "id": "repeteur",
    "name": "Répéteur",
    "use": "Prolonge le signal à pleine puissance et ajoute un délai réglable (1 à 4 ticks).",
-   "img": "img/redstone/repeteur.png"
+   "img": "img/redstone/repeteur-v2.png"
   },
   {
    "id": "comparateur",
    "name": "Comparateur",
    "use": "Compare deux signaux ou lit le remplissage d'un coffre/entonnoir.",
-   "img": "img/redstone/comparateur.png"
+   "img": "img/redstone/comparateur-v2.png"
   },
   {
    "id": "piston",
@@ -41,25 +41,25 @@ window.BIBLIO.redstone = {
    "id": "observateur",
    "name": "Observateur",
    "use": "Détecte un changement du bloc devant lui et émet une impulsion.",
-   "img": "img/redstone/observateur.png"
+   "img": "img/redstone/observateur-v2.png"
   },
   {
    "id": "distributeur",
    "name": "Distributeur",
    "use": "Tire ou utilise l'objet dedans : flèches, seaux d'eau, poudre d'os…",
-   "img": "img/redstone/distributeur.png"
+   "img": "img/redstone/distributeur-v2.png"
   },
   {
    "id": "dropper",
    "name": "Dropper (lâcheur)",
    "use": "Lâche les objets sans les utiliser, ou les pousse dans un autre conteneur.",
-   "img": "img/redstone/dropper.png"
+   "img": "img/redstone/dropper-v2.png"
   },
   {
    "id": "entonnoir",
    "name": "Entonnoir",
    "use": "Aspire les objets au-dessus et les range dans le coffre en dessous.",
-   "img": "img/redstone/entonnoir.png"
+   "img": "img/redstone/entonnoir-v2.png"
   },
   {
    "id": "rail-propulseur",
@@ -77,43 +77,43 @@ window.BIBLIO.redstone = {
    "id": "lampe-redstone",
    "name": "Lampe de redstone",
    "use": "S'allume quand elle reçoit un signal.",
-   "img": "img/redstone/lampe-redstone.png"
+   "img": "img/redstone/lampe-redstone-v2.png"
   },
   {
    "id": "bouton",
    "name": "Bouton",
    "use": "Impulsion courte quand on appuie dessus.",
-   "img": "img/redstone/bouton.png"
+   "img": "img/redstone/bouton-v2.png"
   },
   {
    "id": "levier",
    "name": "Levier",
    "use": "Interrupteur on/off permanent.",
-   "img": "img/redstone/levier.png"
+   "img": "img/redstone/levier-v2.png"
   },
   {
    "id": "plaque-pression",
    "name": "Plaque de pression",
    "use": "Signal tant qu'on marche dessus (bois : aussi les objets ; pierre : créatures seulement).",
-   "img": "img/redstone/plaque-pression.png"
+   "img": "img/redstone/plaque-pression-v2.png"
   },
   {
    "id": "cible",
    "name": "Cible",
    "use": "Émet un signal selon la précision du tir qui la touche.",
-   "img": "img/redstone/cible.png"
+   "img": "img/redstone/cible-v2.png"
   },
   {
    "id": "capteur-sculk",
    "name": "Capteur sculk",
    "use": "Détecte les vibrations (pas, blocs posés…) et émet un signal sans fil.",
-   "img": "img/redstone/capteur-sculk.png"
+   "img": "img/redstone/capteur-sculk-v2.png"
   },
   {
    "id": "bloc-notes",
    "name": "Bloc-notes",
    "use": "Joue une note selon le bloc en dessous. Alimenté par un capteur sculk, ça fait des chansons.",
-   "img": "img/redstone/bloc-notes.png"
+   "img": "img/redstone/bloc-notes-v2.png"
   },
   {
    "id": "tnt",
@@ -319,7 +319,7 @@ window.BIBLIO.redstone = {
     "Des chats assis aux coins font fuir les creepers vers le trou central.",
     "Ils tombent dans un piège, la poudre à canon est collectée par entonnoirs."
    ],
-   "img": "img/redstone/ferme-creeper.png"
+   "img": "img/redstone/ferme-creeper-v2.png"
   },
   {
    "id": "ferme-lave",
