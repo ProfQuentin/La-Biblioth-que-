@@ -6,16 +6,16 @@
   var toastEl = document.getElementById('toast');
 
   var CATS = [
-    { route: 'enchantements', num: '01', title: 'Enchantements', img: 'img/categories/enchantements.png', desc: 'Tous les enchantements, leurs niveaux, les objets concernés et où les obtenir.' },
-    { route: 'potions', num: '02', title: 'Potions', img: 'img/categories/potions.png', desc: 'Effets, durées et ingrédients de chaque potion à préparer à l’alambic.' },
-    { route: 'bestiaire', num: '03', title: 'Bestiaire', img: 'img/categories/bestiaire.png', desc: 'Monstres, animaux, villageois, créatures aquatiques, Nether et boss : vie, danger, butin et conseils.' },
-    { route: 'armure', num: '04', title: 'Armure / Armes', img: 'img/categories/armure.png', desc: 'Chaque pièce et chaque arme, matière par matière, avec son craft sur la table de craft.' },
-    { route: 'survie', num: '05', title: 'Survie', img: 'img/categories/survie.png', desc: 'Le parcours complet en 52 étapes, de la première nuit jusqu’à l’Ender Dragon. Cochez au fur et à mesure.' },
-    { route: 'minerais', num: '06', title: 'Minerais par couche', img: 'img/categories/minerais.png', desc: 'À quelle hauteur Y creuser pour chaque minerai, et avec quelle pioche.' },
-    { route: 'redstone', num: '07', title: 'Redstone', img: 'img/categories/redstone.png', desc: 'Les composants et des circuits simples à reproduire, étape par étape.' },
-    { route: 'farms', num: '08', title: 'Farms & XP', img: 'img/categories/farms.png', desc: 'Fermes classiques et fermes à expérience, avec matériaux et rendement.' },
-    { route: 'update', num: '09', title: 'Update', img: 'img/categories/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
-    { route: 'collaboratif', num: '10', title: 'Espace collaboratif', img: 'img/categories/collaboratif.png', desc: 'Créez un monde avec vos amis : progression partagée, notes et discussion.' }
+    { route: 'enchantements', num: '01', title: 'Enchantements', img: 'img/enchantements/livre-enchante-violet.gif', menuImg: 'img/enchantements/livre-enchante-violet.gif', desc: 'Tous les enchantements, leurs niveaux, les objets concernés et où les obtenir.' },
+    { route: 'potions', num: '02', title: 'Potions', img: 'img/categories/potions.png', menuImg: 'img/menu/potions.png', desc: 'Effets, durées et ingrédients de chaque potion à préparer à l’alambic.' },
+    { route: 'bestiaire', num: '03', title: 'Bestiaire', img: 'img/categories/bestiaire.png', menuImg: 'img/menu/bestiaire.png', desc: 'Monstres, animaux, villageois, créatures aquatiques, Nether et boss : vie, danger, butin et conseils.' },
+    { route: 'armure', num: '04', title: 'Armure / Armes', img: 'img/categories/armure.png', menuImg: 'img/menu/armure.png', desc: 'Chaque pièce et chaque arme, matière par matière, avec son craft sur la table de craft.' },
+    { route: 'survie', num: '05', title: 'Survie', img: 'img/categories/survie.png', menuImg: 'img/menu/survie.png', desc: 'Le parcours complet en 52 étapes, de la première nuit jusqu’à l’Ender Dragon. Cochez au fur et à mesure.' },
+    { route: 'minerais', num: '06', title: 'Minerais par couche', img: 'img/categories/minerais.png', menuImg: 'img/menu/minerais.png', desc: 'À quelle hauteur Y creuser pour chaque minerai, et avec quelle pioche.' },
+    { route: 'redstone', num: '07', title: 'Redstone', img: 'img/categories/redstone.png', menuImg: 'img/menu/redstone.png', desc: 'Les composants et des circuits simples à reproduire, étape par étape.' },
+    { route: 'farms', num: '08', title: 'Farms & XP', img: 'img/menu/farms.png', menuImg: 'img/menu/farms.png', desc: 'Fermes classiques et fermes à expérience, avec matériaux et rendement.' },
+    { route: 'update', num: '09', title: 'Update', img: 'img/categories/update.png', menuImg: 'img/menu/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
+    { route: 'collaboratif', num: '10', title: 'Espace collaboratif', img: 'img/menu/collaboratif.png', menuImg: 'img/menu/collaboratif.png', desc: 'Créez un monde avec vos amis : progression partagée, notes et discussion.' }
   ];
 
   /* ---------- État ---------- */
@@ -175,8 +175,8 @@
     var menu = document.getElementById('menu');
     menu.innerHTML = CATS.map(function (c) {
       return '<li><a href="#/' + c.route + '" data-route="' + c.route + '">' +
-        '<span class="menu-num">' + c.num + '</span>' + imgTag(c.img, '', 30) +
-        '<span>' + esc(c.title) + '</span></a></li>';
+        '<span class="menu-icon">' + imgTag(c.menuImg || c.img, '', 40) + '</span>' +
+        '<span class="menu-title">' + esc(c.title) + '</span></a></li>';
     }).join('');
   }
   function setActive(route) {
@@ -647,7 +647,7 @@
       '</form>';
   }
   function viewCompte() {
-    var head = '<div class="page-head">' + imgTag('img/categories/compte.png', 'cat-img', 84) +
+    var head = '<div class="page-head">' + imgTag('img/menu/compte.png', 'cat-img', 84) +
       '<h1>Mon compte</h1><p>Un compte garde votre progression de survie et vous ouvre l’espace collaboratif et les avis.</p></div>';
     if (!state.user) {
       app.innerHTML = head + '<div class="auth-grid"><div>' +
@@ -707,7 +707,7 @@
       : '<p class="muted">Aucun compte Discord lié.</p><p><a class="btn-discord" href="/api/auth/discord/start">Lier mon compte Discord</a></p>';
     app.innerHTML = head +
       '<div class="account-card"><div class="account-head">' +
-      (u.discordAvatar ? '<img src="' + esc(u.discordAvatar) + '" alt="" onerror="this.style.display=\'none\'">' : imgTag('img/categories/compte.png', '', 56)) +
+      (u.discordAvatar ? '<img src="' + esc(u.discordAvatar) + '" alt="" onerror="this.style.display=\'none\'">' : imgTag('img/menu/compte.png', '', 56)) +
       '<div><h2 style="margin:0">' + esc(u.username) + '</h2>' +
       '<p class="small" style="margin:4px 0 0">Survie : ' + doneCount() + '/' + totalSteps() + ' étapes — Niveau ' + level() +
       ' — Édition ' + (state.edition === 'java' ? 'Java' : 'Bedrock') + '</p></div></div>' +
@@ -779,7 +779,7 @@
 
   /* ---------- Avis ---------- */
   function viewAvis() {
-    app.innerHTML = '<div class="page-head">' + imgTag('img/categories/avis.png', 'cat-img', 84) +
+    app.innerHTML = '<div class="page-head">' + imgTag('img/menu/avis.png', 'cat-img', 84) +
       '<h1>Avis</h1><p>Ce que les lecteurs pensent de La Bibliothèque.</p><div id="avis-head"></div></div>' +
       '<div id="avis-form-zone"></div><div id="avis-list"><p class="muted">Chargement des avis…</p></div>';
     api('/api/reviews').then(function (r) {
@@ -922,7 +922,7 @@
       var worlds = r.data.worlds || r.data || [];
       el.innerHTML = '<h2>Vos mondes</h2>' + (worlds.length ? '<div class="rows">' + worlds.map(function (w) {
         return '<a class="world-card" href="#/collaboratif/' + esc(w.id) + '">' +
-          imgTag('img/categories/collaboratif.png', '', 54) +
+          imgTag('img/menu/collaboratif.png', '', 54) +
           '<span class="grow"><span class="row-title">' + esc(w.name) + '</span><br>' +
           '<span class="muted">' + platformLabel(w.platform) + ' — ' + esc(w.memberCount != null ? w.memberCount : '?') +
           '/' + esc(w.maxMembers || (w.platform === 'ps5' ? 4 : 16)) + ' membres' +
