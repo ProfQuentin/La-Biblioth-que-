@@ -389,19 +389,21 @@ p{margin:0 0 12px}
 .game-note{text-align:center;max-width:560px;margin:0 auto}
 @media (min-width:900px){.game-wrap{width:min(470px,100%)}}
 
-/* Avatars : têtes Minecraft du compte */
-.avatar-img{object-fit:contain;image-rendering:pixelated;background:var(--bg2);border:2px solid var(--line);flex:none;vertical-align:middle}
+/* Avatars : têtes Minecraft du compte — cartes sombres, grille régulière */
+.avatar-img{object-fit:contain;image-rendering:pixelated;background:#222;border:2px solid #3a3a3a;flex:none;vertical-align:middle}
 .who-line{display:inline-flex;align-items:center;gap:8px;min-width:0;vertical-align:middle}
 .who-line .avatar-img{border-width:1px}
-.account-head .account-avatar{width:64px;height:64px;border-radius:0;border-color:var(--green);object-fit:contain}
-.avatar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:860px;margin:0 0 18px}
-.avatar-choice{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:104px;min-width:0;background:var(--bg2);border:2px solid var(--line);color:var(--text);padding:9px 4px 8px;font-size:12px;line-height:1.25}
-.avatar-choice img{width:64px;height:64px;max-width:100%}
-.avatar-choice span{max-width:100%;overflow-wrap:break-word;text-align:center}
-.avatar-choice:hover{border-color:var(--grey2)}
-.avatar-choice.on{border-color:var(--green);background:rgba(86,190,60,.14);box-shadow:inset 0 0 0 1px var(--green)}
-.avatar-choice.on .avatar-img{border-color:var(--green)}
+.account-head .account-avatar{width:64px;height:64px;border-radius:0;border-color:#56be3c;object-fit:contain;background:#222}
+.avatar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:920px;margin:0 0 18px;align-items:stretch}
+.avatar-choice{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;width:100%;height:118px;min-width:0;margin:0;background:#222;border:2px solid #3a3a3a;border-radius:0;color:#fff;padding:10px 5px 8px;font:inherit;font-size:12px;line-height:1.25;text-align:center;cursor:pointer}
+.avatar-choice img.avatar-img{width:64px;height:64px;max-width:100%;background:#1a1a1a;border:1px solid #333}
+.avatar-choice span{display:block;width:100%;max-width:100%;overflow-wrap:break-word;text-align:center;color:#fff}
+.avatar-choice:hover{border-color:#8a8a8a;background:#2a2a2a}
+.avatar-choice.on{border-color:#56be3c;background:rgba(86,190,60,.16);box-shadow:inset 0 0 0 1px #56be3c}
+.avatar-choice.on .avatar-img{border-color:#56be3c}
 .avatar-choice[disabled]{opacity:.55;cursor:wait}
 .avatar-choice[hidden]{display:none}
 @media (min-width:700px){.avatar-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (min-width:960px){.avatar-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+
+@media (max-width:600px){.avatar-choice{height:122px;font-size:11px;padding-left:3px;padding-right:3px}}

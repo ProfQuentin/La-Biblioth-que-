@@ -272,11 +272,11 @@
     if (lang === 'en' && EN.bestiaire && EN.bestiaire[id]) return EN.bestiaire[id].name;
     return AVATAR_IDS[id].name;
   }
-  function avatarImg(id) { return 'img/avatars/' + avatarId(id) + '-v1.png'; }
+  function avatarImg(id) { return 'img/avatars/' + avatarId(id) + '-v2.png'; }
   function avatarTag(id, cls, size) {
     return '<img class="avatar-img' + (cls ? ' ' + cls : '') + '" src="' + esc(avatarImg(id)) +
       '" alt="" loading="lazy" width="' + (size || 32) + '" height="' + (size || 32) +
-      '" onerror="this.src=\'img/avatars/steve-v1.png\'">';
+      '" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src=this.src.split(\'?\')[0]+\'?v=202612284\';}else{this.style.visibility=\'hidden\';}">';
   }
   function whoTag(name, avatar, size) {
     return '<span class="who-line">' + avatarTag(avatar, '', size || 28) +
