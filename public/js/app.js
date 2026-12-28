@@ -10,12 +10,15 @@
     { route: 'potions', num: '02', title: 'Potions', img: 'img/categories/potions.png', menuImg: 'img/categories/potions.png', desc: 'Effets, durées et ingrédients de chaque potion à préparer à l’alambic.' },
     { route: 'bestiaire', num: '03', title: 'Bestiaire', img: 'img/categories/bestiaire.png', menuImg: 'img/categories/bestiaire.png', desc: 'Monstres, animaux, villageois, créatures aquatiques, Nether et boss : vie, danger, butin et conseils.' },
     { route: 'armure', num: '04', title: 'Armure / Armes', img: 'img/categories/armure.png', menuImg: 'img/categories/armure.png', desc: 'Chaque pièce et chaque arme, matière par matière, avec son craft sur la table de craft.' },
-    { route: 'survie', num: '05', title: 'Survie', img: 'img/categories/survie.png', menuImg: 'img/categories/survie.png', desc: 'Le parcours complet en 52 étapes, de la première nuit jusqu’à l’Ender Dragon. Cochez au fur et à mesure.' },
-    { route: 'minerais', num: '06', title: 'Minerais par couche', img: 'img/categories/minerais.png', menuImg: 'img/categories/minerais.png', desc: 'À quelle hauteur Y creuser pour chaque minerai, et avec quelle pioche.' },
-    { route: 'redstone', num: '07', title: 'Redstone', img: 'img/categories/redstone.png', menuImg: 'img/categories/redstone.png', desc: 'Les composants et des circuits simples à reproduire, étape par étape.' },
-    { route: 'farms', num: '08', title: 'Farms & XP', img: 'img/categories/farms.png', menuImg: 'img/categories/farms.png', desc: 'Fermes classiques et fermes à expérience, avec matériaux et rendement.' },
-    { route: 'update', num: '09', title: 'Update', img: 'img/categories/update.png', menuImg: 'img/categories/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
-    { route: 'collaboratif', num: '10', title: 'Espace collaboratif', img: 'img/categories/collaboratif.png', menuImg: 'img/categories/collaboratif.png', desc: 'Créez un monde avec vos amis, places illimitées : progression partagée, notes, photos et discussion.' }
+    { route: 'stuff', num: '05', title: 'Stuff Premium', img: 'img/armure/netherite-plastron.png', menuImg: 'img/armure/netherite-plastron.png', desc: 'Le meilleur équipement enchanté, pièce par pièce : enchantements max, choix à trancher et coûts à l’enclume.' },
+    { route: 'survie', num: '06', title: 'Survie', img: 'img/categories/survie.png', menuImg: 'img/categories/survie.png', desc: 'Le parcours complet en 52 étapes, de la première nuit jusqu’à l’Ender Dragon. Cochez au fur et à mesure.' },
+    { route: 'minerais', num: '07', title: 'Minerais par couche', img: 'img/categories/minerais.png', menuImg: 'img/categories/minerais.png', desc: 'À quelle hauteur Y creuser pour chaque minerai, et avec quelle pioche.' },
+    { route: 'redstone', num: '08', title: 'Redstone', img: 'img/categories/redstone.png', menuImg: 'img/categories/redstone.png', desc: 'Les composants et des circuits simples à reproduire, étape par étape.' },
+    { route: 'farms', num: '09', title: 'Farms & XP', img: 'img/categories/farms.png', menuImg: 'img/categories/farms.png', desc: 'Fermes classiques et fermes à expérience, avec matériaux et rendement.' },
+    { route: 'serveurs', num: '10', title: 'Serveurs', img: 'img/objets/villageois-oeuf.png', menuImg: 'img/objets/villageois-oeuf.png', desc: 'Les top serveurs en ligne : Bedrock pour téléphone et consoles, Java pour PC, adresses à copier.' },
+    { route: 'seeds', num: '11', title: 'Seeds', img: 'img/objets/ble.png', menuImg: 'img/objets/ble.png', desc: 'Les meilleures seeds pour bien débuter et pour speedrun, Java et Bedrock, codes à copier.' },
+    { route: 'update', num: '12', title: 'Update', img: 'img/categories/update.png', menuImg: 'img/categories/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
+    { route: 'collaboratif', num: '13', title: 'Espace collaboratif', img: 'img/categories/collaboratif.png', menuImg: 'img/categories/collaboratif.png', desc: 'Créez un monde avec vos amis, places illimitées : progression partagée, notes, photos et discussion.' }
   ];
 
   /* ---------- État ---------- */
@@ -253,6 +256,21 @@
     return '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(src) + '" alt="" loading="lazy"' +
       (size ? ' width="' + size + '" height="' + size + '"' : '') +
       ' onerror="this.style.display=\'none\'">';
+  }
+
+  function L(v) { return (v && typeof v === 'object') ? (lang === 'en' && v.en ? v.en : v.fr) : (v || ''); }
+  function copyBtn(text) {
+    return '<button type="button" class="btn copy-btn" data-copy="' + esc(text) + '">' + (lang === 'en' ? 'Copy' : 'Copier') + '</button>';
+  }
+  function bindCopy() {
+    app.querySelectorAll('[data-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = b.getAttribute('data-copy');
+        function done() { toast(lang === 'en' ? 'Copied: ' + t : 'Copié : ' + t); }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, done);
+        else { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); done(); }
+      });
+    });
   }
   function toast(msg, isErr) {
     toastEl.textContent = msg;
@@ -828,8 +846,8 @@
       document.getElementById('list').innerHTML = rows.length ? rows.map(function (m) {
         return '<article class="row">' + imgTag(m.img, '', 72) + '<div class="row-body">' +
           '<h3 class="row-title">' + esc(m.name) + '</h3>' +
-          (m.y ? '<p><strong>Couches :</strong> <span class="ore-y">Y ' + esc(val(m.y)) + '</span></p>' : '') +
-          (m.bestY != null && m.bestY !== '' ? '<p><strong>Hauteur conseillée :</strong> <span class="ore-y">Y ' + esc(val(m.bestY)) + '</span></p>' : '') +
+          (m.y ? '<p><strong>Couches :</strong> <span class="ore-y">' + esc(val(m.y)) + '</span></p>' : '') +
+          (m.bestY != null && m.bestY !== '' ? '<p><strong>Hauteur conseillée :</strong> <span class="ore-y">Y = ' + esc(val(m.bestY)) + '</span></p>' : '') +
           (m.tool ? '<p><strong>Pioche :</strong> ' + esc(val(m.tool)) + '</p>' : '') +
           (m.tip ? '<p>' + esc(val(m.tip)) + '</p>' : '') +
           '</div></article>';
@@ -1623,11 +1641,88 @@
     }
   }
 
+
+  /* ---------- Stuff Premium ---------- */
+  function viewStuff() {
+    var pieces = B.stuff || [];
+    var intro = lang === 'en'
+      ? 'The best enchanted gear, piece by piece. Protection IV on all 4 armor pieces is the premium default (64% reduction against almost everything). Merge books in a balanced tree on the anvil, never one by one.'
+      : 'Le meilleur équipement enchanté, pièce par pièce. Protection IV sur les 4 pièces d’armure est le défaut premium (64 % de réduction contre presque tout). Fusionnez les livres en arbre équilibré à l’enclume, jamais un par un.';
+    app.innerHTML = pageHead(catOf('stuff'), intro) + '<div class="rows">' + pieces.map(function (p) {
+      return '<article class="row">' + imgTag(p.img, '', 72) + '<div class="row-body">' +
+        '<h3 class="row-title">' + esc(L(p.name)) + '</h3>' +
+        '<p class="ench-list">' + (p.ench || []).map(function (e) {
+          return '<span class="tag ench-tag">' + imgTag('img/enchantements/livre-enchante-anime-v3.gif', 'ench-book', 22) + esc(L(e)) + '</span>';
+        }).join(' ') + '</p>' +
+        (p.option ? '<p>' + esc(L(p.option)) + '</p>' : '') +
+        (p.anvil ? '<p class="muted">' + esc(L(p.anvil)) + '</p>' : '') +
+        '</div></article>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- Serveurs ---------- */
+  function serverRows(list) {
+    return '<div class="rows">' + (list || []).map(function (s) {
+      var addr = s.address + (s.port ? ':' + s.port : '');
+      return '<article class="row"><div class="row-body">' +
+        '<h3 class="row-title">' + esc(s.name) + '</h3>' +
+        '<p>' + esc(L(s.modes)) + '</p>' +
+        '<p class="muted">' + esc(L(s.lang)) + '</p>' +
+        '<p class="copy-row"><code class="code-chip">' + esc(addr) + '</code>' + copyBtn(addr) + '</p>' +
+        (s.note ? '<p>' + esc(L(s.note)) + '</p>' : '') +
+        '</div></article>';
+    }).join('') + '</div>';
+  }
+  function viewServeurs() {
+    var S = B.serveurs || {};
+    var en = lang === 'en';
+    app.innerHTML = pageHead(catOf('serveurs'), en
+      ? 'The top online servers, checked on 28 December 2026. Bedrock covers phone, consoles and Windows; Java is for PC. Third-party servers, not affiliated with this site, Mojang or Microsoft.'
+      : 'Les top serveurs en ligne, vérifiés le 28 décembre 2026. Bedrock couvre téléphone, consoles et Windows ; Java est pour PC. Serveurs tiers, non affiliés à ce site, à Mojang ni à Microsoft.') +
+      '<h2>' + (en ? 'Bedrock — phone, consoles, Windows' : 'Bedrock — téléphone, consoles, Windows') + '</h2>' +
+      '<p class="muted">' + (en
+        ? 'On phone and Windows: Play, Servers tab, Add Server, address + port 19132. On PS5, Xbox and Switch, only featured servers in the Servers tab are reachable without tricks.'
+        : 'Sur téléphone et Windows : Jouer, onglet Serveurs, Ajouter un serveur, adresse + port 19132. Sur PS5, Xbox et Switch, seuls les serveurs partenaires de l’onglet Serveurs sont accessibles sans manipulation.') + '</p>' +
+      serverRows(S.bedrock) +
+      '<h2>' + (en ? 'Java — PC' : 'Java — PC') + '</h2>' +
+      '<p class="muted">' + (en
+        ? 'Multiplayer, Add Server, paste the address. No port to type.'
+        : 'Multijoueur, Ajouter un serveur, collez l’adresse. Aucun port à taper.') + '</p>' +
+      serverRows(S.java);
+    bindCopy();
+  }
+
+  /* ---------- Seeds ---------- */
+  function seedRows(list) {
+    return '<div class="rows">' + (list || []).map(function (s) {
+      return '<article class="row"><div class="row-body">' +
+        '<p class="copy-row"><code class="code-chip">' + esc(s.code) + '</code>' + copyBtn(s.code) +
+        ' <span class="tag">' + esc(s.version) + '</span></p>' +
+        '<p>' + esc(L(s.desc)) + '</p>' +
+        (L(s.coords) ? '<p class="muted">' + esc(L(s.coords)) + '</p>' : '') +
+        '</div></article>';
+    }).join('') + '</div>';
+  }
+  function viewSeeds() {
+    var S = B.seeds || {};
+    var en = lang === 'en';
+    function sec(title, list) { return '<h2>' + esc(title) + '</h2>' + seedRows(list); }
+    app.innerHTML = pageHead(catOf('seeds'), en
+      ? 'The best seeds to start well and to speedrun, checked in December 2026. A seed does not give the same structures on Java and Bedrock: use the right section. Updates can change world generation, so test in a throwaway world first.'
+      : 'Les meilleures seeds pour bien débuter et pour speedrun, vérifiées en décembre 2026. Une seed ne donne pas les mêmes structures en Java et en Bedrock : utilisez la bonne section. Les mises à jour peuvent changer la génération, testez d’abord dans un monde jetable.') +
+      sec(en ? 'Getting started — Bedrock' : 'Bien débuter — Bedrock', S['debut-bedrock']) +
+      sec(en ? 'Getting started — Java' : 'Bien débuter — Java', S['debut-java']) +
+      sec(en ? 'Speedrun — Bedrock (set-seed / practice)' : 'Speedrun — Bedrock (set-seed / entraînement)', S['speed-bedrock']) +
+      sec(en ? 'Speedrun — Java (set-seed / practice)' : 'Speedrun — Java (set-seed / entraînement)', S['speed-java']);
+    bindCopy();
+  }
+
   /* ---------- Routage ---------- */
   var ROUTES = {
     '': viewHome, 'enchantements': viewEnchantements, 'potions': viewPotions,
     'bestiaire': viewBestiaire, 'armure': viewArmure, 'survie': viewSurvie,
     'minerais': viewMinerais, 'redstone': viewRedstone, 'farms': viewFarms,
+    'stuff': viewStuff, 'serveurs': viewServeurs, 'seeds': viewSeeds,
     'update': viewUpdate, 'collaboratif': viewCollab, 'compte': viewCompte, 'avis': viewAvis
   };
   function parseRoute() {
