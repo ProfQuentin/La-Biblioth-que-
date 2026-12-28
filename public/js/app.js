@@ -18,7 +18,8 @@
     { route: 'serveurs', num: '10', title: 'Serveurs', img: 'img/objets/villageois-oeuf.png', menuImg: 'img/objets/villageois-oeuf.png', desc: 'Les top serveurs en ligne : Bedrock pour téléphone et consoles, Java pour PC, adresses à copier.' },
     { route: 'seeds', num: '11', title: 'Seeds', img: 'img/objets/ble.png', menuImg: 'img/objets/ble.png', desc: 'Les meilleures seeds pour bien débuter et pour speedrun, Java et Bedrock, codes à copier.' },
     { route: 'update', num: '12', title: 'Update', img: 'img/categories/update.png', menuImg: 'img/categories/update.png', desc: 'La dernière mise à jour du jeu et ses nouveautés.' },
-    { route: 'collaboratif', num: '13', title: 'Espace collaboratif', img: 'img/categories/collaboratif.png', menuImg: 'img/categories/collaboratif.png', desc: 'Créez un monde avec vos amis, places illimitées : progression partagée, notes, photos et discussion.' }
+    { route: 'collaboratif', num: '13', title: 'Espace collaboratif', img: 'img/categories/collaboratif.png', menuImg: 'img/categories/collaboratif.png', desc: 'Créez un monde avec vos amis, places illimitées : progression partagée, notes, photos et discussion.' },
+    { route: 'mini-jeu', num: '14', title: 'Mini-jeu', img: 'img/categories/mini-jeu-v2.png', menuImg: 'img/categories/mini-jeu-v2.png', desc: 'Steve saute de pilier en pilier : appuie pour sauter, ramasse les émeraudes, attention à l’Enderman tous les 50 points !' }
   ];
 
   /* ---------- État ---------- */
@@ -35,7 +36,8 @@
     bestiaireChapter: 'monstres',
     farmType: 'toutes',
     reviewRating: 0,
-    chatTimer: null
+    chatTimer: null,
+    gameCleanup: null
   };
 
 
@@ -1717,13 +1719,173 @@
     bindCopy();
   }
 
+  /* ---------- Mini-jeu Steve ---------- */
+  function viewMiniJeu() {
+    var en = lang === 'en';
+    var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    var best = lsGet('biblio_game_best', 0) || 0;
+    app.innerHTML = pageHead(catOf('mini-jeu'), en
+      ? 'Steve jumps from pillar to pillar. Tap or press space to jump, collect emeralds, and watch out: an Enderman appears every 50 points!'
+      : 'Steve saute de pilier en pilier. Appuie pour sauter, ramasse les émeraudes, et attention : un Enderman apparaît tous les 50 points !') +
+      '<div class="game-wrap" id="game-wrap">' +
+      '<canvas id="game-canvas" width="390" height="640" aria-label="' + (en ? 'Steve mini-game' : 'Mini-jeu Steve') + '"></canvas>' +
+      '<button class="game-pause" id="game-pause" type="button" aria-label="' + (en ? 'Pause' : 'Pause') + '"><span></span><span></span></button>' +
+      '<div class="game-score" id="game-score">Score : 0</div>' +
+      '<div class="game-gems"><img src="img/objets/emeraude.png" alt=""> <span id="game-gems">× 0</span></div>' +
+      '<div class="game-overlay" id="game-overlay"><p class="game-big">' + (en ? 'Ready?' : 'Prêt ?') + '</p>' +
+      '<p>' + (touch ? (en ? 'Tap to jump!' : 'Appuie pour sauter !') : (en ? 'Press space to jump!' : 'Espace pour sauter !')) + '</p>' +
+      '<p class="game-best">' + (en ? 'Best: ' : 'Record : ') + best + '</p></div>' +
+      '<div class="game-hint" id="game-hint">' + (touch ? (en ? 'Tap to jump!' : 'Appuie pour sauter !') : (en ? 'Press space to jump!' : 'Espace pour sauter !')) + '</div>' +
+      '</div>' +
+      '<p class="muted game-note">' + (en
+        ? 'One point for every pillar you land on. It keeps getting faster, forever. Emeralds are just for fun.'
+        : 'Un point par pilier réussi. Ça va de plus en plus vite, à l’infini. Les émeraudes, c’est juste pour le plaisir.') + '</p>';
+    var G = window.BIBLIO_GAME;
+    var canvas = document.getElementById('game-canvas');
+    var ctx = canvas.getContext('2d');
+    var scoreEl = document.getElementById('game-score');
+    var gemsEl = document.getElementById('game-gems');
+    var overlay = document.getElementById('game-overlay');
+    var hint = document.getElementById('game-hint');
+    var pauseBtn = document.getElementById('game-pause');
+    var imgs = {};
+    ['fond-paysage-v1.webp', 'steve-v2.png'].forEach(function (n) {
+      var im = new Image(); im.src = 'img/jeu/' + n; imgs[n] = im;
+    });
+    [['grass', 'img/categories/survie.png'], ['stone', 'img/objets/pierre-v2.png'],
+     ['emerald', 'img/objets/emeraude.png'], ['enderman', 'img/mobs/enderman.png']].forEach(function (pair) {
+      var im = new Image(); im.src = pair[1]; imgs[pair[0]] = im;
+    });
+    var game = G.createState((Date.now() % 100000000) + 7);
+    var raf = 0, last = 0, bgX = 0, started = false;
+    function fit() {
+      var r = canvas.getBoundingClientRect();
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+    }
+    function tile(img, x, y, w, h, size) {
+      if (!img || !img.complete || !img.naturalWidth) { ctx.fillStyle = '#7a5a3a'; ctx.fillRect(x, y, w, h); return; }
+      for (var ty = y; ty < y + h; ty += size) {
+        for (var tx = x; tx < x + w; tx += size) {
+          ctx.drawImage(img, tx, ty, Math.min(size, x + w - tx), Math.min(size, y + h - ty));
+        }
+      }
+    }
+    function draw() {
+      var sx = canvas.width / G.W, sy = canvas.height / G.H;
+      ctx.setTransform(sx, 0, 0, sy, 0, 0);
+      ctx.fillStyle = '#79b8ff'; ctx.fillRect(0, 0, G.W, G.H);
+      var bg = imgs['fond-paysage-v1.webp'];
+      if (bg.complete && bg.naturalWidth) {
+        var bh = G.H, bw = bh * bg.naturalWidth / bg.naturalHeight;
+        var off = -(bgX % bw);
+        for (var bx = off - bw; bx < G.W; bx += bw) ctx.drawImage(bg, bx, 0, bw, bh);
+      }
+      if (G.endermanVisible(game)) {
+        var em = imgs.enderman;
+        var age = game.time - game.endermanAt;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, age * 3, (3.2 - age) * 2);
+        if (em.complete && em.naturalWidth) ctx.drawImage(em, 218, 272, 168, 177);
+        ctx.fillStyle = '#c86bff';
+        for (var i = 0; i < 26; i++) {
+          var px = 246 + ((i * 37 + Math.floor(game.time * 60)) % 120);
+          var py = 250 + ((i * 53 + Math.floor(game.time * 90)) % 210);
+          ctx.fillRect(px, py, 4, 4);
+        }
+        ctx.restore();
+      }
+      game.pillars.forEach(function (p) {
+        tile(imgs.grass, p.x, p.top, p.w, 48, 48);
+        tile(imgs.grass, p.x, p.top + 48, p.w, 92, 48);
+        tile(imgs.stone, p.x, p.top + 140, p.w, G.H - p.top - 140, 48);
+        ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = 3;
+        ctx.strokeRect(p.x + 1, p.top + 1, p.w - 2, G.H - p.top);
+      });
+      game.gems.forEach(function (g) {
+        var bob = Math.sin(game.time * 5 + g.x * 0.05) * 4;
+        if (imgs.emerald.complete) ctx.drawImage(imgs.emerald, g.x - 18, g.y - 18 + bob, 36, 36);
+      });
+      var s = game.steve, steve = imgs['steve-v2.png'];
+      ctx.save();
+      ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
+      ctx.rotate(s.grounded ? Math.sin(game.time * 14) * 0.03 : Math.max(-0.16, Math.min(0.24, s.vy / 3200)));
+      if (steve.complete && steve.naturalWidth) ctx.drawImage(steve, -34, -52, 68, 104);
+      else { ctx.fillStyle = '#35b6b0'; ctx.fillRect(-21, -42, 42, 84); }
+      ctx.restore();
+      scoreEl.textContent = 'Score : ' + game.score;
+      gemsEl.textContent = '× ' + game.emeralds;
+    }
+    function endGame() {
+      if (game.score > best) { best = game.score; lsSet('biblio_game_best', best); }
+      overlay.hidden = false;
+      overlay.innerHTML = '<p class="game-big">' + (en ? 'Game over!' : 'Partie terminée !') + '</p>' +
+        '<p>Score : ' + game.score + ' · <img class="game-gem-inline" src="img/objets/emeraude.png" alt=""> × ' + game.emeralds + '</p>' +
+        '<p class="game-best">' + (en ? 'Best: ' : 'Record : ') + best + '</p>' +
+        '<button class="btn solid" id="game-again" type="button">' + (en ? 'Play again' : 'Rejouer') + '</button>';
+      document.getElementById('game-again').addEventListener('click', function (e) {
+        e.stopPropagation(); restart();
+      });
+      hint.hidden = true;
+    }
+    function loop(ts) {
+      raf = requestAnimationFrame(loop);
+      if (!last) last = ts;
+      var dt = (ts - last) / 1000; last = ts;
+      if (game.running && !game.over && !game.paused) {
+        bgX += game.speed * dt * 0.16;
+        G.step(game, dt);
+        if (game.over) endGame();
+      }
+      draw();
+    }
+    function restart() {
+      game = G.createState((Date.now() % 100000000) + 11);
+      game.running = true; started = true;
+      overlay.hidden = true; hint.hidden = false;
+    }
+    function press(e) {
+      if (e && e.target && e.target.closest && e.target.closest('.game-pause,.btn')) return;
+      if (e) e.preventDefault();
+      if (!started || game.over) { if (!game.over) { started = true; game.running = true; overlay.hidden = true; } return; }
+      if (game.paused) { game.paused = false; pauseBtn.classList.remove('on'); return; }
+      G.jump(game);
+    }
+    function onKey(e) {
+      if (e.code === 'Space' || e.code === 'ArrowUp') press(e);
+    }
+    function onVis() { if (document.hidden && game.running && !game.over) { game.paused = true; pauseBtn.classList.add('on'); } }
+    canvas.addEventListener('pointerdown', press);
+    overlay.addEventListener('pointerdown', press);
+    pauseBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!started || game.over) return;
+      game.paused = !game.paused;
+      pauseBtn.classList.toggle('on', game.paused);
+      overlay.hidden = !game.paused;
+      if (game.paused) overlay.innerHTML = '<p class="game-big">Pause</p><p>' + (touch ? (en ? 'Tap to continue' : 'Appuie pour continuer') : (en ? 'Press space to continue' : 'Espace pour continuer')) + '</p>';
+    });
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', fit);
+    document.addEventListener('visibilitychange', onVis);
+    fit();
+    raf = requestAnimationFrame(loop);
+    state.gameCleanup = function () {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', fit);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }
+
   /* ---------- Routage ---------- */
   var ROUTES = {
     '': viewHome, 'enchantements': viewEnchantements, 'potions': viewPotions,
     'bestiaire': viewBestiaire, 'armure': viewArmure, 'survie': viewSurvie,
     'minerais': viewMinerais, 'redstone': viewRedstone, 'farms': viewFarms,
     'stuff': viewStuff, 'serveurs': viewServeurs, 'seeds': viewSeeds,
-    'update': viewUpdate, 'collaboratif': viewCollab, 'compte': viewCompte, 'avis': viewAvis
+    'update': viewUpdate, 'collaboratif': viewCollab, 'mini-jeu': viewMiniJeu, 'compte': viewCompte, 'avis': viewAvis
   };
   function parseRoute() {
     var h = location.hash.replace(/^#\/?/, '');
@@ -1732,6 +1894,7 @@
   }
   function render() {
     clearInterval(state.chatTimer);
+    if (state.gameCleanup) { state.gameCleanup(); state.gameCleanup = null; }
     var route = parseRoute();
     closeSidebar();
     if (route.name === 'collaboratif' && route.arg) {
