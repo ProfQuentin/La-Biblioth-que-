@@ -260,6 +260,29 @@
       ' onerror="this.style.display=\'none\'">';
   }
 
+  /* ---------- Avatars : Steve + les 90 têtes du bestiaire ---------- */
+  var AVATARS = [{ id: 'steve', name: 'Steve' }].concat((B.bestiaire || []).map(function (m) {
+    return { id: m.id, name: m.name };
+  }));
+  var AVATAR_IDS = {};
+  AVATARS.forEach(function (a) { AVATAR_IDS[a.id] = a; });
+  function avatarId(id) { return AVATAR_IDS[id] ? id : 'steve'; }
+  function avatarName(id) {
+    id = avatarId(id);
+    if (lang === 'en' && EN.bestiaire && EN.bestiaire[id]) return EN.bestiaire[id].name;
+    return AVATAR_IDS[id].name;
+  }
+  function avatarImg(id) { return 'img/avatars/' + avatarId(id) + '-v1.png'; }
+  function avatarTag(id, cls, size) {
+    return '<img class="avatar-img' + (cls ? ' ' + cls : '') + '" src="' + esc(avatarImg(id)) +
+      '" alt="" loading="lazy" width="' + (size || 32) + '" height="' + (size || 32) +
+      '" onerror="this.src=\'img/avatars/steve-v1.png\'">';
+  }
+  function whoTag(name, avatar, size) {
+    return '<span class="who-line">' + avatarTag(avatar, '', size || 28) +
+      '<span data-no-i18n>' + esc(name || '') + '</span></span>';
+  }
+
   function L(v) { return (v && typeof v === 'object') ? (lang === 'en' && v.en ? v.en : v.fr) : (v || ''); }
   function copyBtn(text) {
     return '<button type="button" class="btn copy-btn" data-copy="' + esc(text) + '">' + (lang === 'en' ? 'Copy' : 'Copier') + '</button>';
@@ -306,7 +329,9 @@
     INVALID_RATING: 'Choisissez une note de 1 à 5 étoiles.',
     COMMENT_TOO_LONG: 'Commentaire trop long.',
     ALREADY_REPORTED: 'Vous avez déjà signalé cet avis.',
-    NOT_FOUND: 'Introuvable.'
+    NOT_FOUND: 'Introuvable.',
+    INVALID_AVATAR: 'Cette tête n’existe pas dans la liste.',
+    AVATAR_NOT_READY: 'Les avatars ne sont pas encore activés côté serveur.'
   };
   function errMsg(data, fallback) {
     var code = data && data.error;
@@ -426,6 +451,11 @@
   function reflectUser() {
     var lab = document.getElementById('account-link-label');
     if (lab) lab.textContent = state.user ? state.user.username : 'Mon compte';
+    var src = state.user ? avatarImg(state.user.avatar) : 'img/categories/compte.png';
+    ['account-link-img', 'menu-account-img'].forEach(function (id) {
+      var img = document.getElementById(id);
+      if (img) { img.src = src; img.style.display = ''; }
+    });
   }
   function closeSidebar() {
     document.getElementById('sidebar').classList.remove('open');
@@ -1023,12 +1053,24 @@
       : '<p class="muted">Aucun compte Discord lié.</p><p><a class="btn-discord" href="/api/auth/discord/start">Lier mon compte Discord</a></p>';
     app.innerHTML = head +
       '<div class="account-card"><div class="account-head">' +
-      (u.discordAvatar ? '<img src="' + esc(u.discordAvatar) + '" alt="" onerror="this.style.display=\'none\'">' : imgTag('img/categories/compte.png', '', 56)) +
+      avatarTag(u.avatar, 'account-avatar', 64) +
       '<div><h2 style="margin:0" data-no-i18n>' + esc(u.username) + '</h2>' +
       '<p class="small" style="margin:4px 0 0">Survie : ' + doneCount() + '/' + totalSteps() + ' étapes — Niveau ' + level() +
       ' — Édition ' + (state.edition === 'java' ? 'Java' : 'Bedrock') + '</p></div></div>' +
       discordLine +
       '<div class="btn-row"><button class="btn" id="logout" type="button">Se déconnecter</button></div></div>' +
+      '<h2>Choisis ton avatar</h2>' +
+      '<p class="muted">Touche une tête, elle devient ton avatar partout sur le site.</p>' +
+      searchBox('avatar-search', 'Rechercher une tête…') +
+      '<div class="avatar-grid" id="avatar-grid">' + AVATARS.map(function (a) {
+        var enName = (EN.bestiaire && EN.bestiaire[a.id] && EN.bestiaire[a.id].name) || a.name;
+        var on = avatarId(u.avatar) === a.id;
+        return '<button type="button" class="avatar-choice' + (on ? ' on' : '') + '" data-avatar="' + esc(a.id) +
+          '" data-search="' + esc(norm(a.name + ' ' + enName + ' ' + a.id)) + '" aria-pressed="' + (on ? 'true' : 'false') +
+          '" title="' + esc(a.name) + '" aria-label="' + esc(a.name) + '">' +
+          avatarTag(a.id, '', 64) + '<span>' + esc(a.name) + '</span></button>';
+      }).join('') + '</div>' +
+      '<p class="empty" id="avatar-empty" hidden>Aucune tête ne correspond à cette recherche.</p>' +
       '<h2>' + (u.pinSet ? 'Changer mon code PIN' : 'Définir un code PIN') + '</h2>' +
       '<form class="form" id="pin-form" novalidate>' +
       (u.pinSet ? '<div class="field"><label for="pin-current">Code PIN actuel</label>' +
@@ -1049,6 +1091,36 @@
     document.getElementById('logout').addEventListener('click', function () {
       api('/api/logout', { method: 'POST' }).then(function () {
         state.user = null; reflectUser(); toast('Vous êtes déconnecté.'); render();
+      });
+    });
+    bindSearch('avatar-search', function (q) {
+      var needle = norm(q), visible = 0;
+      document.querySelectorAll('#avatar-grid .avatar-choice').forEach(function (b) {
+        var show = !needle || b.getAttribute('data-search').indexOf(needle) !== -1;
+        b.hidden = !show;
+        if (show) visible++;
+      });
+      document.getElementById('avatar-empty').hidden = visible > 0;
+    });
+    document.getElementById('avatar-grid').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-avatar]');
+      if (!b || b.disabled) return;
+      var chosen = b.getAttribute('data-avatar');
+      if (avatarId(state.user.avatar) === chosen) return;
+      b.disabled = true;
+      api('/api/avatar', { method: 'PUT', body: { avatar: chosen } }).then(function (r) {
+        b.disabled = false;
+        if (!r.ok) { toast(errMsg(r.data, 'Avatar non enregistré.'), true); return; }
+        state.user.avatar = avatarId((r.data && r.data.avatar) || chosen);
+        reflectUser();
+        document.querySelectorAll('#avatar-grid .avatar-choice').forEach(function (x) {
+          var on = x.getAttribute('data-avatar') === state.user.avatar;
+          x.classList.toggle('on', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        var headImg = document.querySelector('.account-head .account-avatar');
+        if (headImg) headImg.src = avatarImg(state.user.avatar);
+        toast(lang === 'en' ? 'Avatar saved!' : 'Avatar enregistré !');
       });
     });
     document.getElementById('pin-form').addEventListener('submit', function (ev) {
@@ -1116,7 +1188,7 @@
       drawReviewForm(mine);
       listEl.innerHTML = reviews.length ? reviews.map(function (rev) {
         return '<article class="review" data-id="' + esc(rev.id) + '">' +
-          '<div class="review-head"><span class="who" data-no-i18n>' + esc(rev.username) + '</span>' + starsHtml(rev.rating) +
+          '<div class="review-head"><span class="who">' + whoTag(rev.username, rev.avatar, 36) + '</span>' + starsHtml(rev.rating) +
           '<span class="when">' + esc(fmtDate(rev.updatedAt || rev.createdAt)) + '</span>' +
           (rev.hidden ? '<span class="badge-hidden">Masqué</span>' : '') +
           (rev.reports && data.isAdmin ? '<span class="small">' + rev.reports + ' signalement(s)</span>' : '') + '</div>' +
@@ -1243,8 +1315,8 @@
           '<span class="grow"><span class="row-title" data-no-i18n>' + esc(w.name) + '</span><br>' +
           '<span class="muted">' + platformLabel(w.platform) + ' — ' + esc(w.memberCount != null ? w.memberCount : '?') +
           ' membre(s), places illimitées' +
-          (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') +
-          (w.role === 'owner' ? ' — vous êtes le créateur' : '') + '</span></span>' +
+          (w.ownerName ? ' — créé par ' + whoTag(w.ownerName, w.ownerAvatar, 24) : '') +
+          (w.role === 'admin' || w.role === 'owner' ? ' — vous êtes le créateur' : '') + '</span></span>' +
           '<span class="arrow" style="font-family:var(--pixel);color:var(--green)">&gt;</span></a>';
       }).join('') + '</div>' : '<div class="empty">Vous n’avez pas encore de monde. Créez-en un ou rejoignez celui d’un ami.</div>');
     });
@@ -1302,7 +1374,7 @@
     });
 
     function drawWorld(w) {
-      var isOwner = w.role === 'owner';
+      var isOwner = w.role === 'admin' || w.role === 'owner';
       var checked = new Set((w.progress && w.progress.checked) || []);
       var revision = w.progressRevision;
       var total = totalSteps();
@@ -1310,14 +1382,15 @@
         '<p><a href="#/collaboratif">&lt; Tous mes mondes</a></p>' +
         '<div class="page-head"><h1 data-no-i18n>' + esc(w.name) + '</h1>' +
         '<p>' + platformLabel(w.platform) + ' — ' + esc(w.memberCount) + ' membre(s), places illimitées' +
-        (w.ownerName ? ' — créé par ' + esc(w.ownerName) : '') + '</p>' +
+        (w.ownerName ? ' — créé par ' + whoTag(w.ownerName, w.ownerAvatar, 28) : '') + '</p>' +
         (w.inviteCode ? '<p class="small">Code d’invitation à partager :</p><p><span class="code-box">' + esc(w.inviteCode) + '</span> ' +
           '<button class="btn small-btn" id="copy-code" type="button">Copier</button></p>' : '') +
         '</div>' +
         '<h2>Membres</h2><div id="members">' + (w.members || []).map(function (m) {
-          return '<div class="member"><span class="grow"><strong data-no-i18n>' + esc(m.username) + '</strong>' +
-            (m.role === 'owner' ? ' <span class="tag">Créateur</span>' : '') + '</span>' +
-            (isOwner && m.role !== 'owner'
+          return '<div class="member">' + avatarTag(m.avatar, '', 40) +
+            '<span class="grow"><strong data-no-i18n>' + esc(m.username) + '</strong>' +
+            (m.role === 'admin' || m.role === 'owner' ? ' <span class="tag">Créateur</span>' : '') + '</span>' +
+            (isOwner && m.role !== 'admin' && m.role !== 'owner'
               ? '<button class="btn small-btn danger" type="button" data-kick="' + esc(m.userId) + '">Retirer</button>' : '') +
             '</div>';
         }).join('') + '</div>' +
@@ -1433,8 +1506,8 @@
         var notes = w.notes || [];
         el.innerHTML = notes.length ? '<div class="rows">' + notes.map(function (n) {
           return '<article class="row"><div class="row-body"><h3 class="row-title" data-no-i18n>' + esc(n.name) + '</h3>' +
-            '<p class="small">Par ' + esc(n.authorName || '') +
-            (n.updatedByName && n.updatedByName !== n.authorName ? ', modifiée par ' + esc(n.updatedByName) : '') +
+            '<p class="small">Par ' + whoTag(n.authorName || '', n.authorAvatar, 24) +
+            (n.updatedByName && n.updatedByName !== n.authorName ? ', modifiée par ' + whoTag(n.updatedByName, n.updatedByAvatar, 24) : '') +
             (n.updatedAt ? ' — ' + esc(fmtDateTime(n.updatedAt)) : '') + '</p>' +
             '<div class="review-actions"><button type="button" data-note-open="' + esc(n.id) + '">Ouvrir / modifier</button>' +
             '<button type="button" data-note-delete="' + esc(n.id) + '">Supprimer</button></div>' +
@@ -1511,7 +1584,7 @@
             '<a href="' + base + '/photos/' + encodeURIComponent(ph.id) + '" target="_blank" rel="noopener">' +
             '<img src="' + base + '/photos/' + encodeURIComponent(ph.id) + '" alt="' + esc(ph.caption || 'Photo du monde') + '" loading="lazy"></a>' +
             '<figcaption>' + (ph.caption ? '<strong data-no-i18n>' + esc(ph.caption) + '</strong><br>' : '') +
-            '<span class="small">Par ' + esc(ph.authorName || '') +
+            '<span class="small">Par ' + whoTag(ph.authorName || '', ph.authorAvatar, 24) +
             (ph.createdAt ? ' — ' + esc(fmtDateTime(ph.createdAt)) : '') + '</span>' +
             ((ph.mine || isOwner)
               ? '<br><button type="button" data-photo-delete="' + esc(ph.id) + '">Supprimer</button>' : '') +
@@ -1597,7 +1670,7 @@
         if (!chat) return;
         var atBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
         chat.innerHTML = messages.length ? messages.map(function (m) {
-          return '<div class="msg"><span class="who" data-no-i18n>' + esc(m.authorName) + '</span>' +
+          return '<div class="msg"><span class="who">' + whoTag(m.authorName, m.authorAvatar, 32) + '</span>' +
             '<span class="when">' + esc(fmtDateTime(m.createdAt)) + '</span>' +
             '<p data-no-i18n>' + esc(m.body) + '</p>' +
             (m.mine ? '<button type="button" data-msg-delete="' + esc(m.id) + '">Supprimer</button>' : '') + '</div>';

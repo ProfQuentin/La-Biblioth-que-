@@ -270,7 +270,173 @@ function discordAvatarUrl(discordId, avatar) {
   return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
 }
 
-function publicUser(user) {
+// ------------------------------------------------------------
+// Avatars : têtes Minecraft officielles (Steve + 90 mobs).
+// Le choix est stocké dans user_avatars (migration 0003), jamais
+// d'URL libre : seul un identifiant de cette liste est accepté.
+// ------------------------------------------------------------
+
+const DEFAULT_AVATAR = 'steve';
+const AVATAR_IDS = new Set([
+  'steve',
+  'zombie',
+  'squelette',
+  'creeper',
+  'creeper-charge',
+  'araignee',
+  'araignee-venimeuse',
+  'enderman',
+  'sorciere',
+  'slime',
+  'phantom',
+  'noye',
+  'momifie',
+  'vagabond',
+  'embourbe',
+  'desseche',
+  'givre',
+  'zombie-villageois',
+  'poisson-argent',
+  'endermite',
+  'evocateur',
+  'vindicateur',
+  'pillard',
+  'ravageur',
+  'vex',
+  'breeze',
+  'grinceur',
+  'warden',
+  'shulker',
+  'cochon',
+  'vache',
+  'mouton',
+  'poule',
+  'cheval',
+  'ane',
+  'mule',
+  'cheval-squelette',
+  'cheval-zombie',
+  'loup',
+  'chat',
+  'ocelot',
+  'renard',
+  'lapin',
+  'abeille',
+  'chevre',
+  'panda',
+  'ours-polaire',
+  'lama',
+  'lama-marchand',
+  'dromadaire',
+  'dromadaire-momifie',
+  'tatou',
+  'renifleur',
+  'perroquet',
+  'chauve-souris',
+  'mooshroom',
+  'allay',
+  'golem-neige',
+  'cube-soufre',
+  'ghast-joyeux',
+  'villageois',
+  'marchand-ambulant',
+  'golem-fer',
+  'golem-cuivre',
+  'morue',
+  'saumon',
+  'poisson-tropical',
+  'poisson-globe',
+  'poulpe',
+  'poulpe-luisant',
+  'dauphin',
+  'tortue',
+  'axolotl',
+  'tetard',
+  'grenouille',
+  'gardien',
+  'grand-gardien',
+  'nautile',
+  'nautile-zombie',
+  'blaze',
+  'ghast',
+  'wither-squelette',
+  'piglin',
+  'piglin-barbare',
+  'piglin-zombifie',
+  'hoglin',
+  'zoglin',
+  'cube-magma',
+  'arpenteur',
+  'ender-dragon',
+  'wither',
+]);
+
+function validAvatar(value) {
+  return typeof value === 'string' && AVATAR_IDS.has(value) ? value : null;
+}
+
+// Avatar actuel d'un compte (Steve par défaut). Si la migration 0003
+// n'a pas encore été collée, on retombe sur Steve au lieu de casser
+// tout le site ; seul le changement d'avatar signalera l'oubli.
+async function avatarForUser(db, userId) {
+  try {
+    const row = await db.prepare('SELECT avatar FROM user_avatars WHERE user_id = ?')
+      .bind(userId).first();
+    return validAvatar(row && row.avatar) || DEFAULT_AVATAR;
+  } catch {
+    return DEFAULT_AVATAR;
+  }
+}
+
+// Avatars actuels d'une liste de comptes -> Map(userId -> avatar).
+// Sert aux avis, membres, messages, notes et photos : les anciens
+// contenus affichent donc l'avatar actuel de leur auteur.
+async function avatarMap(db, userIds) {
+  const ids = [...new Set((userIds || []).filter(Boolean))];
+  const map = new Map(ids.map((id) => [id, DEFAULT_AVATAR]));
+  if (!ids.length) return map;
+  try {
+    const marks = ids.map(() => '?').join(', ');
+    const { results } = await db
+      .prepare(`SELECT user_id, avatar FROM user_avatars WHERE user_id IN (${marks})`)
+      .bind(...ids).all();
+    for (const row of results || []) {
+      const avatar = validAvatar(row.avatar);
+      if (avatar) map.set(row.user_id, avatar);
+    }
+  } catch {
+    /* migration 0003 pas encore collée : Steve partout */
+  }
+  return map;
+}
+
+async function handleUpdateAvatar(db, request) {
+  const auth = await authenticate(db, request);
+  if (!auth) return error('UNAUTHORIZED', 401);
+  if (rateLimited('avatar-user:' + auth.user.id, 60, 60 * 60 * 1000)) {
+    return error('RATE_LIMITED', 429);
+  }
+  const { body, response } = await readJson(request, LIMIT_AUTH);
+  if (response) return response;
+  const avatar = validAvatar(body.avatar);
+  if (!avatar) return error('INVALID_AVATAR', 400);
+  try {
+    await db
+      .prepare(`INSERT INTO user_avatars (user_id, avatar, updated_at) VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET avatar = excluded.avatar,
+                updated_at = excluded.updated_at`)
+      .bind(auth.user.id, avatar, Date.now())
+      .run();
+  } catch (e) {
+    if (/no such table|user_avatars/i.test(String(e && e.message))) {
+      return error('AVATAR_NOT_READY', 503);
+    }
+    throw e;
+  }
+  return json({ ok: true, avatar, user: publicUser(auth.user, avatar) });
+}
+
+function publicUser(user, avatar) {
   return {
     id: user.id,
     username: user.username,
@@ -279,6 +445,7 @@ function publicUser(user) {
     discordAvatar: discordAvatarUrl(user.discord_id, user.discord_avatar),
     pinSet: user.pin_set === undefined || user.pin_set === null ? true : !!user.pin_set,
     hasDiscord: !!user.discord_id,
+    avatar: validAvatar(avatar) || DEFAULT_AVATAR,
   };
 }
 
@@ -405,7 +572,8 @@ async function handleLogin(db, request) {
   const failure = await checkPinWithLockout(db, user, pin);
   if (failure) return failure;
   const token = await createSession(db, user.id);
-  return json({ user: publicUser(user) }, 200, { 'Set-Cookie': sessionCookie(request, token) });
+  return json({ user: publicUser(user, await avatarForUser(db, user.id)) }, 200,
+    { 'Set-Cookie': sessionCookie(request, token) });
 }
 
 async function handleLogout(db, request) {
@@ -421,7 +589,7 @@ async function handleLogout(db, request) {
 // le front s'en sert pour savoir s'il affiche « Se connecter »).
 async function handleMe(db, request) {
   const auth = await authenticate(db, request);
-  return json({ user: auth ? publicUser(auth.user) : null });
+  return json({ user: auth ? publicUser(auth.user, await avatarForUser(db, auth.user.id)) : null });
 }
 
 // ------------------------------------------------------------
@@ -535,6 +703,7 @@ async function handleDeleteAccount(db, request) {
     await db.prepare('DELETE FROM reviews WHERE user_id = ?').bind(userId).run();
   }
   await db.prepare('DELETE FROM review_reports WHERE reporter_id = ?').bind(userId).run();
+  try { await db.prepare('DELETE FROM user_avatars WHERE user_id = ?').bind(userId).run(); } catch { /* migration 0003 absente */ }
   await db.prepare('DELETE FROM user_state WHERE user_id = ?').bind(userId).run();
   await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId).run();
   await db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
@@ -727,6 +896,7 @@ function reviewToJson(row, viewerId) {
   return {
     id: row.id,
     username: row.username,
+    avatar: validAvatar(row.avatar) || DEFAULT_AVATAR,
     rating: row.rating,
     comment: row.comment || '',
     createdAt: row.created_at,
@@ -762,6 +932,8 @@ async function handleListReviews(db, request) {
   // Liste : avis visibles pour tout le monde ; l'admin voit aussi les
   // masqués (modération), l'auteur voit le sien même masqué.
   const listed = rows.filter((r) => !r.hidden || admin || (viewer && r.user_id === viewer.id));
+  const avatars = await avatarMap(db, listed.map((r) => r.user_id));
+  for (const r of listed) r.avatar = avatars.get(r.user_id) || DEFAULT_AVATAR;
   return json({
     reviews: listed.map((r) => reviewToJson(r, viewer ? viewer.id : null)),
     average,
@@ -792,7 +964,8 @@ async function handleUpsertReview(db, request) {
       .run();
     return json({
       review: {
-        id: existing.id, username: auth.user.username, rating, comment: checked.comment,
+        id: existing.id, username: auth.user.username,
+        avatar: await avatarForUser(db, auth.user.id), rating, comment: checked.comment,
         createdAt: existing.created_at, updatedAt: now, mine: true,
         hidden: !!existing.hidden, reports: 0,
       },
@@ -805,7 +978,8 @@ async function handleUpsertReview(db, request) {
     .run();
   return json({
     review: {
-      id, username: auth.user.username, rating, comment: checked.comment,
+      id, username: auth.user.username, avatar: await avatarForUser(db, auth.user.id),
+      rating, comment: checked.comment,
       createdAt: now, updatedAt: now, mine: true, hidden: false, reports: 0,
     },
   }, 201);
@@ -966,8 +1140,16 @@ function worldToJson(row) {
     memberCount: row.member_count != null ? row.member_count : undefined,
     role: row.role || 'member',
     ownerName: row.owner_name || null,
+    ownerAvatar: validAvatar(row.owner_avatar) || DEFAULT_AVATAR,
     updatedAt: row.updated_at,
   };
+}
+
+async function attachNoteAvatars(db, note) {
+  if (!note) return;
+  const avatars = await avatarMap(db, [note.author_id, note.updated_by]);
+  note.author_avatar = avatars.get(note.author_id) || DEFAULT_AVATAR;
+  note.updated_by_avatar = avatars.get(note.updated_by) || DEFAULT_AVATAR;
 }
 
 function noteToJson(row, withText) {
@@ -975,7 +1157,9 @@ function noteToJson(row, withText) {
     id: row.id,
     name: row.name,
     authorName: row.author_name,
+    authorAvatar: validAvatar(row.author_avatar) || DEFAULT_AVATAR,
     updatedByName: row.updated_by_name,
+    updatedByAvatar: validAvatar(row.updated_by_avatar) || DEFAULT_AVATAR,
     revision: row.revision,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -1018,14 +1202,27 @@ async function collabWorldDetail(db, row) {
     )
     .bind(row.id)
     .all();
+  const members = membersRes.results || [];
+  const notes = notesRes.results || [];
+  const avatars = await avatarMap(db, [
+    row.owner_id,
+    ...members.map((m) => m.user_id),
+    ...notes.flatMap((n) => [n.author_id, n.updated_by]),
+  ]);
+  row.owner_avatar = avatars.get(row.owner_id) || DEFAULT_AVATAR;
+  for (const n of notes) {
+    n.author_avatar = avatars.get(n.author_id) || DEFAULT_AVATAR;
+    n.updated_by_avatar = avatars.get(n.updated_by) || DEFAULT_AVATAR;
+  }
   return {
     ...worldToJson(row),
-    members: (membersRes.results || []).map((m) => ({
+    members: members.map((m) => ({
       userId: m.user_id, username: m.username, role: m.role,
+      avatar: avatars.get(m.user_id) || DEFAULT_AVATAR,
     })),
     progress: parseProgress(row.progress_data),
     progressRevision: row.progress_revision,
-    notes: (notesRes.results || []).map((n) => noteToJson(n, false)),
+    notes: notes.map((n) => noteToJson(n, false)),
   };
 }
 
@@ -1047,7 +1244,10 @@ async function handleListWorlds(db, request) {
     )
     .bind(auth.user.id)
     .all();
-  return json({ worlds: (results || []).map((r) => worldToJson(r)) });
+  const worlds = results || [];
+  const avatars = await avatarMap(db, worlds.map((w) => w.owner_id));
+  for (const w of worlds) w.owner_avatar = avatars.get(w.owner_id) || DEFAULT_AVATAR;
+  return json({ worlds: worlds.map((r) => worldToJson(r)) });
 }
 
 async function handleCreateWorld(db, request) {
@@ -1276,6 +1476,7 @@ async function handleCreateNote(db, request, worldId) {
   await touchWorld(db, worldId, now);
   const note = await db.prepare('SELECT * FROM collab_notes WHERE id = ? AND world_id = ?')
     .bind(id, worldId).first();
+  await attachNoteAvatars(db, note);
   return json({ note: noteToJson(note, true) }, 201);
 }
 
@@ -1289,6 +1490,7 @@ async function handleGetNote(db, request, _param, _env, _ctx, match) {
   const note = await db.prepare('SELECT * FROM collab_notes WHERE id = ? AND world_id = ?')
     .bind(noteId, worldId).first();
   if (!note) return error('NOT_FOUND', 404);
+  await attachNoteAvatars(db, note);
   return json({ note: noteToJson(note, true) });
 }
 
@@ -1327,11 +1529,13 @@ async function handleUpdateNote(db, request, _param, _env, _ctx, match) {
   if (!result.meta || result.meta.changes === 0) {
     const current = await db.prepare('SELECT * FROM collab_notes WHERE id = ? AND world_id = ?')
       .bind(noteId, worldId).first();
+    if (current) await attachNoteAvatars(db, current);
     return error('CONFLICT', 409, { note: current ? noteToJson(current, true) : null });
   }
   await touchWorld(db, worldId, now);
   const note = await db.prepare('SELECT * FROM collab_notes WHERE id = ? AND world_id = ?')
     .bind(noteId, worldId).first();
+  await attachNoteAvatars(db, note);
   return json({ ok: true, note: noteToJson(note, true) });
 }
 
@@ -1359,6 +1563,7 @@ function messageToJson(row, viewerId) {
   return {
     id: row.id,
     authorName: row.author_name,
+    authorAvatar: validAvatar(row.author_avatar) || DEFAULT_AVATAR,
     body: row.body,
     createdAt: row.created_at,
     mine: row.author_id === viewerId,
@@ -1376,6 +1581,8 @@ async function handleListMessages(db, request, worldId) {
     .bind(worldId, COLLAB_MESSAGES_PAGE)
     .all();
   const messages = (results || []).slice().reverse();
+  const avatars = await avatarMap(db, messages.map((m) => m.author_id));
+  for (const m of messages) m.author_avatar = avatars.get(m.author_id) || DEFAULT_AVATAR;
   return json({ messages: messages.map((m) => messageToJson(m, auth.user.id)) });
 }
 
@@ -1408,6 +1615,7 @@ async function handlePostMessage(db, request, worldId) {
     .run();
   await touchWorld(db, worldId, now);
   const msg = await db.prepare('SELECT * FROM collab_messages WHERE id = ?').bind(id).first();
+  if (msg) msg.author_avatar = await avatarForUser(db, auth.user.id);
   return json({ message: messageToJson(msg, auth.user.id) }, 201);
 }
 
@@ -1440,6 +1648,7 @@ function photoToJson(row, viewerId) {
   return {
     id: row.id,
     authorName: row.author_name,
+    authorAvatar: validAvatar(row.author_avatar) || DEFAULT_AVATAR,
     caption: row.caption || '',
     sizeBytes: row.size_bytes,
     createdAt: row.created_at,
@@ -1478,6 +1687,8 @@ async function handleListPhotos(db, request, worldId) {
     .prepare('SELECT id, world_id, author_id, author_name, caption, mime, size_bytes, created_at FROM collab_photos WHERE world_id = ? ORDER BY created_at DESC')
     .bind(worldId).all();
   const photos = results || [];
+  const avatars = await avatarMap(db, photos.map((ph) => ph.author_id));
+  for (const ph of photos) ph.author_avatar = avatars.get(ph.author_id) || DEFAULT_AVATAR;
   return json({
     photos: photos.map((ph) => photoToJson(ph, auth.user.id)),
     quota: {
@@ -1539,6 +1750,7 @@ async function handlePostPhoto(db, request, worldId) {
   await touchWorld(db, worldId, now);
   const photo = await db.prepare('SELECT id, world_id, author_id, author_name, caption, mime, size_bytes, created_at FROM collab_photos WHERE id = ? AND world_id = ?')
     .bind(id, worldId).first();
+  if (photo) photo.author_avatar = await avatarForUser(db, auth.user.id);
   return json({ photo: photoToJson(photo, auth.user.id) }, 201);
 }
 
@@ -1568,6 +1780,7 @@ const ROUTES = [
   { method: 'POST', pattern: /^\/api\/login$/, handler: handleLogin },
   { method: 'POST', pattern: /^\/api\/logout$/, handler: handleLogout },
   { method: 'GET', pattern: /^\/api\/me$/, handler: handleMe },
+  { method: 'PUT', pattern: /^\/api\/avatar$/, handler: handleUpdateAvatar },
   { method: 'GET', pattern: /^\/api\/state$/, handler: handleGetState },
   { method: 'PUT', pattern: /^\/api\/state$/, handler: handlePutState },
   { method: 'POST', pattern: /^\/api\/change-pin$/, handler: handleChangePin },

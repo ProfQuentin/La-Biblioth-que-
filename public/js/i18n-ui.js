@@ -344,7 +344,16 @@ window.BIBLIO_UI_EN = {
   "Quitter ce monde ?": "Leave this world?",
   "Vous avez quitté le monde.": "You left the world.",
   "Un membre vient de modifier la progression : elle a été rechargée.": "A member just changed the progress: it has been reloaded.",
-  "Progression non enregistrée.": "Progress not saved."
+  "Progression non enregistrée.": "Progress not saved.",
+  "Choisis ton avatar": "Choose your avatar",
+  "Touche une tête, elle devient ton avatar partout sur le site.": "Tap a head and it becomes your avatar everywhere on the site.",
+  "Rechercher une tête…": "Search for a head…",
+  "Aucune tête ne correspond à cette recherche.": "No head matches this search.",
+  "Avatar enregistré !": "Avatar saved!",
+  "Avatar non enregistré.": "Avatar not saved.",
+  "Cette tête n’existe pas dans la liste.": "That head is not in the list.",
+  "Les avatars ne sont pas encore activés côté serveur.": "Avatars are not enabled on the server yet.",
+  "Par": "By"
 };
 
 /* Motifs pour les textes avec nombres / valeurs interpolées. */
